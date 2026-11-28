@@ -167,8 +167,12 @@ def aunty(ph):
 WOMAN = dict(skin=(196, 140, 108), skinD=(150, 100, 78), hair=(40, 26, 30), hairL=(80, 56, 52),
              top=(214, 86, 98), topD=(160, 56, 70), jeans=(64, 88, 140), jeansD=(42, 58, 98), shoe=(226, 222, 214))
 
-def woman(ph, n=4, wings=False, sword=True, glow=None, W=46, H=66, k=1.0):
-    c = WOMAN
+# second sword woman: auburn bob, olive jacket over a white tee, black jeans, boots
+WOMAN2 = dict(skin=(152, 102, 76), skinD=(114, 74, 56), hair=(104, 42, 34), hairL=(156, 76, 58),
+              top=(226, 222, 210), topD=(184, 178, 166), jeans=(44, 42, 52), jeansD=(28, 27, 34), shoe=(52, 38, 32),
+              jacket=(94, 106, 64), jacketD=(66, 76, 44), style='bob')
+
+def woman(ph, n=4, wings=False, sword=True, glow=None, W=46, H=66, k=1.0, c=WOMAN):
     p = Pen(W, H)
     sx = lambda x: x * k + (W - 46 * k) / 2
     sy = lambda y: y * k + (H - 66 * k)
@@ -187,7 +191,7 @@ def woman(ph, n=4, wings=False, sword=True, glow=None, W=46, H=66, k=1.0):
     # legs: jeans, sneakers (walk cycle; fairy floats with legs together)
     for leg in (1, 0):
         sw = 0 if wings else math.sin(t + leg * math.pi) * 4.5
-        col, hi = (c['jeansD'], None) if leg else (c['jeans'], (96, 122, 176))
+        col, hi = (c['jeansD'], None) if leg else (c['jeans'], shade(c['jeans'], 1.45))
         knee = (22 + leg * 3 + sw * 0.5, 52)
         foot = (21 + leg * 3 + sw, 62 if not wings else 60 - leg * 2)
         limb(p, P([(22 + leg * 3, 41), knee, foot]), 5.0 * k, col, hi)
@@ -200,15 +204,25 @@ def woman(ph, n=4, wings=False, sword=True, glow=None, W=46, H=66, k=1.0):
     p.ell(*[v for xy in P([(15, 21), (32, 29)]) for v in xy], c['top'])
     p.poly(P([(27, 23), (31.5, 25), (29.5, 34), (30, 39), (27.5, 39)]), c['topD'])
     p.line(P([(18.5, 38.5), (29.5, 38.5)]), 0.8 * k, c['topD'])                     # hem
+    if 'jacket' in c:                                              # open jacket: back panel + front edge
+        p.poly(P([(24, 22), (32, 24), (31, 40), (25, 40)]), c['jacket'])
+        p.poly(P([(15.5, 23), (19, 22), (18.5, 40), (16, 40)]), c['jacket'])
+        p.line(P([(19, 23), (18.6, 39.5)]), 0.8 * k, c['jacketD'])
+        p.rect(*[v for xy in P([(15.5, 38), (32, 40.5)]) for v in xy], c['jacketD'])
     p.ell(*[v for xy in P([(19, 18), (28, 24)]) for v in xy], c['skin'])            # neck
     # far arm
-    limb(p, P([(29, 24), (32, 31), (30, 37)]), 3.4 * k, c['skinD'])
+    sleeve = c.get('jacketD', c['skinD'])
+    limb(p, P([(29, 24), (32, 31), (30, 37)]), 3.4 * k, sleeve)
+    if 'jacket' in c: p.ell(*[v for xy in P([(28.5, 35.5), (31.5, 38.5)]) for v in xy], c['skinD'])
     # head: hair with ponytail that swings
     sway = math.sin(t) * 2
-    p.line(P([(28, 9), (33, 13 + sway), (35, 22 + sway)]), 3.4 * k, c['hair'])     # ponytail
+    bob = c.get('style') == 'bob'
+    if bob: p.ell(*[v for xy in P([(19, 4), (31, 20)]) for v in xy], c['hair'])          # chin-length bob behind
+    else: p.line(P([(28, 9), (33, 13 + sway), (35, 22 + sway)]), 3.4 * k, c['hair'])  # ponytail
     p.ell(*[v for xy in P([(16, 5), (29, 20)]) for v in xy], c['skin'])
     p.ell(*[v for xy in P([(16, 3.5), (30, 12)]) for v in xy], c['hair'])
-    p.poly(P([(26, 6), (30, 8), (29, 16), (26, 13)]), c['hair'])
+    if bob: p.poly(P([(15.5, 6), (20, 5), (17, 11), (15, 10)]), c['hair'])               # side fringe
+    p.poly(P([(26, 6), (30, 8), (29, 16 if not bob else 20), (26, 13)]), c['hair'])
     p.line(P([(18, 6), (24, 5)]), 1 * k, c['hairL'])
     p.rect(*[v for xy in P([(18, 12.5), (19.6, 14.2)]) for v in xy], INK)
     p.rect(*[v for xy in P([(21.8, 12.5), (23.4, 14.2)]) for v in xy], INK)
@@ -216,7 +230,8 @@ def woman(ph, n=4, wings=False, sword=True, glow=None, W=46, H=66, k=1.0):
     # near arm (+ sword pointing forward/down-left)
     if sword:
         swing = math.sin(t) * 1.5
-        limb(p, P([(19, 24), (15, 31), (11, 32 + swing)]), 3.6 * k, c['skin'], (226, 176, 144))
+        limb(p, P([(19, 24), (15, 31), (11, 32 + swing)]), 3.6 * k, c.get('jacket', c['skin']), None if 'jacket' in c else (226, 176, 144))
+        if 'jacket' in c: p.ell(*[v for xy in P([(10, 30.5 + swing), (13.5, 34 + swing)]) for v in xy], c['skin'])
         p.line(P([(13, 33 + swing), (9, 31 + swing)]), 2.2 * k, (60, 44, 36))                  # grip
         p.line(P([(10.5, 29 + swing), (11.5, 35 + swing)]), 1.4 * k, (190, 160, 80))           # guard
         p.line(P([(9, 32 + swing), (-3, 41 + swing)]), 2.0 * k, (196, 204, 214))                # blade
@@ -288,6 +303,7 @@ if __name__ == '__main__':
     sheet([monkey(i) for i in range(4)], 'N2.png')
     sheet([aunty(i) for i in range(2)], 'N4.png')
     sheet([woman(i) for i in range(4)], 'M3.png')
+    sheet([woman(i, c=WOMAN2) for i in range(4)], 'M6.png')
     sheet([fairy(i, (255, 170, 215)) for i in range(4)], 'M4.png')       # Tharki's fairy: pink glow
     sheet([fairy(i, (150, 245, 225)) for i in range(4)], 'W5.png')       # same fairy once she's yours: teal glow
     fists().save(OUT + 'W0.png'); gloves().save(OUT + 'W1.png'); belt().save(OUT + 'W2.png')

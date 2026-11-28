@@ -22,9 +22,9 @@ Anything missing shows a labelled box in the game (`#G1`), so you can send thing
 ### Bosses (also appear smaller as mini enemies in their own level)
 | Code | Boss | Level | Size | |
 |---|---|---|---|---|
-| G1 | YETI | 1 Library | 96×128 | ⬜ |
-| G2 | CHOCO | 2 Sports Complex | 96×128 | ⬜ |
-| G3 | BLDC | 3 Deltech | 96×128 | ⬜ |
+| G1 | YETI | 2 Library | 96×128 | ⬜ |
+| G2 | CHOCO | 3 Sports Complex | 96×128 | ⬜ |
+| G3 | BLDC | 1 Deltech | 96×128 | ⬜ |
 | G4 | MEOW | 4 Design Dept | 96×128 | ⬜ |
 | G5 | THARKI | 5 Girls Hostel | 96×128 | ⬜ |
 | G6 | TYAGI | 6 Aryabhatta Hostel | 96×128 | ⬜ |
@@ -56,6 +56,7 @@ One standing pose each is enough to start. Better: a small sheet per boss (idle,
 | M1 | Cat that Meow summons | 32×24 | ⬜ |
 | M2 | Giant cat Meow rides after the White Monster | 128×80 | ⬜ |
 | M3 | Sword woman (Tharki): tee, jeans, sneakers, sword | 46×66, 4-frame walk strip | 🖌 |
+| M6 | Sword woman 2 (Tharki): auburn bob, olive jacket, white tee, black jeans, boots | 46×66, 4-frame walk strip | 🖌 |
 | M4 | Fairy that heals Tharki: same woman with wings, pink glow | 48×56, 4-frame flap strip | 🖌 |
 | M5 | Hammer Tyagi throws | 24×24 | 🖌 |
 

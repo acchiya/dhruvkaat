@@ -38,19 +38,19 @@ window.ENEMIES = {
 window.BOSSES = {
   yeti: {
     name: 'YETI', sprite: 'G1', ai: 'melee', speed: 90, range: 64, windup: 450, cd: 1200,
-    mini: { hp: 3, dmg: 1 }, boss: { hp: 12, dmg: 2 },
+    mini: { hp: 3, dmg: 1 }, boss: { hp: 14, dmg: 2 },        // 2nd boss
     prop: 'P1', powerText: '*eats chicken*',
     phase2: { speed: 150, windup: 260, special: 'slam', specialCd: 4000 },
   },
   choco: {
     name: 'CHOCO', sprite: 'G2', ai: 'melee', speed: 100, range: 105, windup: 420, cd: 1100,
-    mini: { hp: 2, dmg: 2 }, boss: { hp: 14, dmg: 2 },
+    mini: { hp: 2, dmg: 2 }, boss: { hp: 16, dmg: 2 },        // 3rd boss
     prop: 'P2', powerText: '*drinks beer*',
     phase2: { speed: 150, range: 140, windup: 280, cd: 800 },
   },
   bldc: {
     name: 'BLDC', sprite: 'G3', ai: 'melee', speed: 85, range: 70, windup: 550, cd: 1300,
-    mini: { hp: 2, dmg: 2 }, boss: { hp: 16, dmg: 2 },
+    mini: { hp: 2, dmg: 2 }, boss: { hp: 12, dmg: 2 },        // 1st boss
     prop: 'P3', powerText: '*SABAL! come to me*',
     phase2: { speed: 110, special: 'lightning', specialCd: 2500 },
   },
@@ -74,21 +74,22 @@ window.BOSSES = {
   },
 };
 
-// map: position on the campus map image (F2, in its own pixels)
+// Level order. map: position on the campus map image (F2, in its own pixels).
+// look: which college look (ground, props, colours) the level uses, see THEMES in theme.js
 window.LEVELS = [
-  { name: 'Library',           bg: 'L1', boss: 'yeti',   reward: 'gloves', map: [1030, 415] },
-  { name: 'Sports Complex',    bg: 'L2', boss: 'choco',  reward: 'belt',   map: [1470, 400] },
-  { name: 'Deltech',           bg: 'L3', boss: 'bldc',   reward: 'sabal',  map: [550, 240] },
-  { name: 'Design Department', bg: 'L4', boss: 'meow',   reward: 'cat',    map: [1120, 270] },
-  { name: 'Girls Hostel',      bg: 'L5', boss: 'tharki', reward: 'healer', map: [520, 795] },
-  { name: 'Aryabhatta Hostel', bg: 'L6', boss: 'tyagi',  reward: 'hammer', map: [330, 560] },
+  { name: 'Deltech',           bg: 'L3', look: 2, boss: 'bldc',   reward: 'sabal',  map: [550, 240] },
+  { name: 'Library',           bg: 'L1', look: 0, boss: 'yeti',   reward: 'gloves', map: [1030, 415] },
+  { name: 'Sports Complex',    bg: 'L2', look: 1, boss: 'choco',  reward: 'belt',   map: [1470, 400] },
+  { name: 'Design Department', bg: 'L4', look: 3, boss: 'meow',   reward: 'cat',    map: [1120, 270] },
+  { name: 'Girls Hostel',      bg: 'L5', look: 4, boss: 'tharki', reward: 'healer', map: [520, 795] },
+  { name: 'Aryabhatta Hostel', bg: 'L6', look: 5, boss: 'tyagi',  reward: 'hammer', map: [330, 560] },
 ];
 window.LEVEL7 = { name: '??? (coming soon)', map: [870, 555] };
 // Road waypoints between stops (campus map pixels): MAP_ROUTE[i] leads from stop i to stop i+1
 window.MAP_ROUTE = [
+  [[680, 185], [900, 165], [950, 250], [960, 370]],     // Deltech → Library (road under Twin Tower, down past the Library)
   [[1170, 445], [1320, 425]],                          // Library → Sports Complex
-  [[1260, 330], [1170, 175], [900, 160], [680, 185]],  // Sports Complex → Deltech
-  [[680, 185], [900, 160], [1060, 205]],               // Deltech → Design Dept
+  [[1260, 330], [1190, 250]],                          // Sports Complex → Design Dept (east road)
   [[1010, 330], [960, 600], [720, 690], [580, 745]],   // Design Dept → Girls Hostel
   [[455, 725], [390, 640]],                            // Girls Hostel → Aryabhatta
   [[470, 500], [640, 545]],                            // Aryabhatta → OAT (level 7)

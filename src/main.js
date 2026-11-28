@@ -3,8 +3,14 @@ const VW = 800, VH = 480, GROUND_Y = 420, LEVEL_LEN = 4800, ARENA_W = 800;
 // ---------- Save (per browser) ----------
 const SAVE_KEY = 'dhruvkaat-save-v1';
 function loadSave() {
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && Array.isArray(s.weapons)) return s; } catch (e) { }
-  return { cleared: [], weapons: ['fists'] };
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && Array.isArray(s.weapons)) {
+      if (!s.v) { const m = { 0: 1, 1: 2, 2: 0 }; s.cleared = s.cleared.map(i => m[i] ?? i); s.v = 2; }  // old order: Library, Sports, Deltech
+      return s;
+    }
+  } catch (e) { }
+  return { v: 2, cleared: [], weapons: ['fists'] };
 }
 function writeSave(s) { if (testMode()) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { } }
 
@@ -109,7 +115,7 @@ class MapScene extends Phaser.Scene {
       for (let j = 0; j < sp.length - 1; j += 2) g.lineBetween(sp[j].x, sp[j].y, sp[j + 1].x, sp[j + 1].y);
     }
     // Stops
-    this.unlocked = i => i < LEVELS.length && (testMode() || i === 0 || save.cleared.includes(i - 1));
+    this.unlocked = i => i < LEVELS.length && (testMode() || i === 0 || save.cleared.includes(i - 1) || save.cleared.includes(i));
     stops.forEach((s, i) => {
       const cleared = save.cleared.includes(i), open = this.unlocked(i);
       const col = cleared ? 0x2ecc71 : open ? 0xffd27a : 0x666666;
@@ -194,7 +200,7 @@ class LevelScene extends Phaser.Scene {
     this.gt = 0; this.paused = false;
     this.physics.world.setBounds(0, 0, W, VH, true, true, false, false); // no floor: pits are real
     this.add.image(0, 0, L.bg).setOrigin(0).setScrollFactor(0).setDisplaySize(VW, VH);
-    const v = Math.min(this.levelIndex, PALETTES.length - 1);
+    const v = L.look;                                // college look of this place
     makeCampusParallax(this, v);
     this.pxMid = this.add.tileSprite(0, 0, VW, VH, 'px_mid_c' + v).setOrigin(0).setScrollFactor(0);
     this.pxNear = this.add.tileSprite(0, 0, VW, VH, 'px_near_c' + v).setOrigin(0).setScrollFactor(0).setAlpha(0.92);
@@ -271,7 +277,7 @@ class LevelScene extends Phaser.Scene {
     const h = HM.h, res = HM.res, n = h.length, bottom = VH + 64;
     this.solids = this.physics.add.staticGroup();
     this.ledges = this.physics.add.staticGroup();
-    const th = this.theme = THEMES[Math.min(this.levelIndex, THEMES.length - 1)];
+    const th = this.theme = THEMES[this.L.look];
     const own = this.registry.get('loaded'), tex = (code, k) => own.has(code) ? code : k + th.id;
     const tTop = tex('D1', 'gt_'), tFill = tex('D5', 'gf_'), tPlat = tex('D2', 'gp_');
     const r = rng(this.levelIndex * 31 + 7);
@@ -566,6 +572,7 @@ class LevelScene extends Phaser.Scene {
   // ---------------- Enemies ----------------
   spawnEnemy(type, x, opts = {}) {
     const d = { ...ENEMIES[type], ...opts };
+    if (type === 'warrior' && !opts.sprite) d.sprite = (this.altWoman = !this.altWoman) ? 'M3' : 'M6';   // Tharki's two different women
     if (!d.fly && !this.arenaOn) x = this.standX(x, this.placing ? 6 : 0);
     const gy = this.groundY(x);
     const e = this.enemies.create(x, d.fly ? gy - 120 : gy - d.h / 2 - 2, d.sprite);

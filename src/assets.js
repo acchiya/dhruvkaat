@@ -41,6 +41,7 @@ window.IMAGES = [
   img('M1', 'Cat', 32, 24, '#a569bd'),
   img('M2', 'Giant cat mount', 128, 80, '#6c3483'),
   img('M3', 'Sword woman (Tharki)', 46, 66, '#cb4335', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
+  img('M6', 'Sword woman 2 (Tharki)', 46, 66, '#8e44ad', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
   img('M4', 'Fairy (Tharki)', 48, 56, '#f5b7b1', { sheet: { frameWidth: 48, frameHeight: 56 }, anim: 8 }),
   img('M5', 'Thrown hammer', 24, 24, '#7b7d7d'),
 
