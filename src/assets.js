@@ -18,7 +18,7 @@ window.IMAGES = [
   img('W2', 'Belt', 32, 32, '#6e4b2a'),
   img('W3', 'Sabal', 32, 32, '#7f8c8d'),
   img('W4', 'Pet Cat', 32, 32, '#f0b27a'),
-  img('W5', 'Fairy Healer', 32, 32, '#a3e4d7', { sheet: { frameWidth: 32, frameHeight: 32 }, anim: 8 }),
+  img('W5', 'Fairy Healer', 48, 56, '#a3e4d7', { sheet: { frameWidth: 48, frameHeight: 56 }, anim: 8 }),
   img('W6', 'Hammer', 32, 32, '#95a5a6'),
 
   // G: Bosses (also appear as mini enemies in their own level)
@@ -40,15 +40,15 @@ window.IMAGES = [
   // M: Minions & projectiles
   img('M1', 'Cat', 32, 24, '#a569bd'),
   img('M2', 'Giant cat mount', 128, 80, '#6c3483'),
-  img('M3', 'Female warrior', 46, 64, '#cb4335', { sheet: { frameWidth: 46, frameHeight: 64 }, anim: 5 }),
-  img('M4', 'Fairy (Tharki)', 30, 30, '#f5b7b1', { sheet: { frameWidth: 30, frameHeight: 30 }, anim: 10 }),
+  img('M3', 'Sword woman (Tharki)', 46, 66, '#cb4335', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
+  img('M4', 'Fairy (Tharki)', 48, 56, '#f5b7b1', { sheet: { frameWidth: 48, frameHeight: 56 }, anim: 8 }),
   img('M5', 'Thrown hammer', 24, 24, '#7b7d7d'),
 
   // N: Regular enemies (every level)
   img('N1', 'Bobba', 40, 60, '#5d6d7e'),
   img('N2', 'Monkey', 40, 34, '#8d6e63', { sheet: { frameWidth: 40, frameHeight: 34 }, anim: 12 }),
   img('N3', 'Gayansh', 40, 60, '#e91e63'),
-  img('N4', 'Aunty', 46, 68, '#16a085', { sheet: { frameWidth: 46, frameHeight: 68 }, anim: 3 }),
+  img('N4', 'Aunty (guard)', 46, 68, '#16a085', { sheet: { frameWidth: 46, frameHeight: 68 }, anim: 3 }),
 
   // L: Level backgrounds (built-in semi-dark art until replaced)
   img('L1', 'Library', 800, 480, '#2c3e50', { art: 'dusk', variant: 0 }),

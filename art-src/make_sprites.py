@@ -29,6 +29,27 @@ class Pen:
         r = wdt * S / 2
         for x, y in (pts[0], pts[-1]): self.d.ellipse([x - r, y - r, x + r, y + r], fill=c)
 
+    def finish_soft(self):
+        """Less blocky: keep soft (partly transparent) edge pixels and outline with a darker shade
+        of the neighbouring colour instead of solid black."""
+        small = self.im.resize((self.w, self.h), Image.BOX)
+        px = small.load()
+        for y in range(self.h):
+            for x in range(self.w):
+                r, g, b, a = px[x, y]
+                if a < 36: px[x, y] = (0, 0, 0, 0)
+                elif a > 215: px[x, y] = (r, g, b, 255)
+        out = small.copy(); po = out.load()
+        for y in range(self.h):
+            for x in range(self.w):
+                if px[x, y][3] > 120: continue
+                nb = [px[x + dx, y + dy] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                      if 0 <= x + dx < self.w and 0 <= y + dy < self.h and px[x + dx, y + dy][3] > 215]
+                if nb:
+                    r = sum(c[0] for c in nb) // len(nb); g = sum(c[1] for c in nb) // len(nb); b = sum(c[2] for c in nb) // len(nb)
+                    po[x, y] = (int(r * 0.32) + 8, int(g * 0.28) + 6, int(b * 0.32) + 10, 235)
+        return out
+
     def finish(self, outline=True):
         small = self.im.resize((self.w, self.h), Image.BOX)
         px = small.load()
@@ -90,103 +111,124 @@ def monkey(ph):
     return p.finish()
 
 
-# ---------------------------------------------------------------- Aunty (saree, bun, bindi, chappal in hand)
+# ---------------------------------------------------------------- shared: a grown-up figure facing left
+def shade(c, f): return tuple(max(0, min(255, int(v * f))) for v in c[:3])
+
+def limb(p, pts, w, c, hi=None):
+    p.line(pts, w, c)
+    if hi: p.line([(x - w * 0.18, y) for x, y in pts], max(0.6, w * 0.3), hi)
+
+
+# ---------------------------------------------------------------- Aunty: campus security guard in khaki
 def aunty(ph):
     p = Pen(46, 68)
-    saree, sareeD, border = (150, 44, 96), (104, 28, 70), (226, 178, 74)
-    skin, skinD, hair, blouse = (176, 122, 92), (138, 90, 68), (30, 24, 28), (44, 104, 110)
-    # saree skirt (wide, to the ground)
-    p.poly([(12, 34), (34, 34), (40, 67), (6, 67)], saree)
-    p.poly([(6, 64), (40, 64), (40, 67), (6, 67)], border)
-    p.poly([(20, 34), (26, 34), (28, 64), (18, 64)], sareeD)   # pleats
-    p.line([(22, 36), (21, 63)], 0.8, (170, 60, 112))
-    # blouse + torso
-    p.ell(13, 22, 33, 38, blouse)
-    p.rect(14, 33, 32, 38, skin)                   # midriff
-    # pallu over the shoulder
-    p.poly([(26, 21), (34, 24), (36, 46), (30, 44), (24, 30)], saree)
-    p.line([(26, 21), (36, 45)], 1.4, border)
-    # far arm on hip
-    p.line([(31, 26), (37, 33), (32, 37)], 3.2, skinD)
-    # head
-    p.ell(14, 6, 29, 22, skin)
-    p.ell(13, 4, 30, 13, hair)                     # hair parting
-    p.ell(26, 3, 34, 11, hair)                     # bun
-    p.rect(20, 5, 21, 9, (196, 40, 40))            # sindoor line
-    p.ell(17.5, 12, 19.5, 14, (210, 40, 50))       # bindi
-    p.rect(15, 14, 17, 16, INK); p.rect(20, 14, 22, 16, INK)   # eyes
-    p.line([(14, 13), (23, 13)], 0.9, INK)          # specs bridge
-    p.line([(16, 19), (19, 18.5)], 1, (120, 50, 50))  # mouth (mid-scold)
-    p.ell(12, 15, 14, 18, (226, 178, 74))          # earring
-    # near arm raising a chappal; frame 1 = wind up, frame 2 = wag
+    kh, khD, khL = (156, 134, 88), (112, 94, 58), (196, 176, 128)
+    skin, skinD, hair, shoe = (172, 118, 88), (132, 86, 64), (34, 26, 28), (28, 24, 26)
+    # legs: khaki trousers, black shoes
+    limb(p, [(25, 44), (26, 55), (27, 64)], 6.0, khD)
+    limb(p, [(20, 44), (19, 55), (18, 64)], 6.2, kh, khL)
+    p.ell(12, 62, 22, 67, shoe); p.ell(23, 62, 32, 67, shoe)
+    # body: khaki shirt (a bit round), black belt with buckle
+    p.poly([(13, 24), (32, 24), (34, 44), (12, 44)], kh)
+    p.ell(11, 30, 35, 47, kh)
+    p.poly([(28, 25), (32, 24), (34, 44), (30, 44)], khD)          # shading
+    p.rect(12, 41, 35, 44.5, (36, 30, 28)); p.rect(21, 41.3, 24, 44.2, (200, 170, 90))
+    p.rect(15, 28, 20, 33, khD); p.rect(15, 28, 20, 29.2, khL)     # pocket
+    p.line([(22, 25), (22, 41)], 0.7, khD)                         # buttons line
+    for yb in (28, 32, 36): p.ell(21.4, yb, 22.8, yb + 1.4, (210, 190, 140))
+    p.rect(12, 24, 17, 26, khL); p.rect(29, 24, 34, 26, khL)       # epaulettes
+    p.ell(16, 21, 29, 27, skin)                                    # neck
+    p.line([(17, 25), (21, 33), (25, 25)], 0.7, (190, 40, 40))     # whistle lanyard
+    p.ell(20, 32, 23, 35, (200, 200, 205))                         # whistle
+    # far arm: hand on hip
+    limb(p, [(31, 27), (37, 35), (32, 40)], 4.0, khD)
+    # head with cap
+    p.ell(15, 8, 29, 24, skin)
+    p.ell(14.5, 15, 18, 20, skinD)                                 # cheek shade
+    p.ell(25, 12, 32, 20, hair)                                    # bun at the back
+    p.poly([(13, 11), (31, 9), (31, 13), (13, 14)], khD)           # cap band
+    p.ell(14, 3, 31, 13, kh)                                       # cap crown
+    p.poly([(9, 12), (17, 11), (17, 14), (10, 14)], (40, 34, 30))  # visor (points left)
+    p.ell(20, 5, 24, 9, (210, 180, 90))                            # badge
+    p.rect(16, 16, 18, 18, INK); p.rect(21, 16, 23, 18, INK)       # eyes
+    p.line([(15.5, 15), (18.5, 14.6)], 0.8, hair); p.line([(20.5, 14.6), (23.5, 15)], 0.8, hair)
+    p.line([(17, 21.5), (20, 21)], 1, (130, 60, 56))               # stern mouth
+    # near arm with lathi (bamboo stick): raised then pointing
     if ph == 0:
-        p.line([(16, 25), (10, 21), (8, 13)], 3.2, skin)
-        p.poly([(4, 4), (11, 3), (12, 12), (5, 13)], (90, 60, 40))     # chappal
-        p.line([(6, 6), (10, 9)], 1, (150, 110, 70))
+        limb(p, [(17, 27), (11, 23), (9, 15)], 4.2, kh, khL); p.ell(7, 12, 11, 16, skin)
+        p.line([(12, 22), (4, 2)], 2.2, (150, 104, 52)); p.line([(11.5, 20), (5, 4)], 0.7, (196, 150, 90))
     else:
-        p.line([(16, 25), (8, 24), (3, 20)], 3.2, skin)
-        p.poly([(0, 13), (6, 10), (9, 18), (2, 20)], (90, 60, 40))
-        p.line([(2, 14), (6, 17)], 1, (150, 110, 70))
-    p.line([(12, 25), (16, 23)], 1, (230, 196, 120))   # bangles
-    return p.finish()
+        limb(p, [(17, 27), (10, 28), (5, 25)], 4.2, kh, khL); p.ell(3, 23, 7, 27, skin)
+        p.line([(8, 29), (-2, 14)], 2.2, (150, 104, 52)); p.line([(7, 27), (-1, 15)], 0.7, (196, 150, 90))
+    return p.finish_soft()
 
 
-# ---------------------------------------------------------------- Female warrior (cloak, helm, spear)
-def warrior(ph):
-    p = Pen(46, 64)
-    steel, steelD, steelL = (122, 128, 140), (78, 82, 96), (196, 202, 210)
-    cloak, cloakD, sash, skin, hair = (74, 40, 70), (48, 26, 48), (176, 48, 48), (182, 130, 100), (34, 24, 30)
-    t = ph * math.pi
-    # cloak behind
-    p.poly([(22, 14), (34, 16), (40, 52 + math.sin(t) * 2), (24, 50)], cloakD)
-    # legs
-    for k in (0, 1):
-        sw = math.sin(t + k * math.pi) * 4
-        c = steelD if k else steel
-        p.line([(22 + k * 4, 40), (21 + k * 4 + sw * 0.5, 50), (20 + k * 4 + sw, 60)], 4, c)
-        p.ell(16 + k * 4 + sw, 58, 24 + k * 4 + sw, 63, INK)
-    # body armour
-    p.poly([(15, 20), (31, 20), (30, 41), (16, 41)], steel)
-    p.poly([(15, 20), (22, 20), (22, 41), (16, 41)], steelL)
-    p.rect(15, 33, 31, 36, sash)
-    p.poly([(25, 34), (30, 34), (33, 45), (27, 44)], sash)   # sash tail
-    # spear held forward (points left)
-    p.line([(1, 30), (38, 22)], 1.6, (110, 80, 54))
-    p.poly([(-1, 31), (6, 27), (6, 32)], steelL)
-    # arms
-    p.line([(19, 23), (14, 29), (9, 29)], 3.4, steelD)
-    p.line([(28, 23), (30, 29), (26, 27)], 3.2, steel)
-    p.ell(7, 27, 11, 31, skin)
-    # head: helm with plume, face showing
-    p.ell(16, 4, 30, 20, steel)
-    p.ell(15, 10, 25, 20, skin)
-    p.poly([(26, 6), (40, 2), (38, 8), (28, 10)], sash)       # plume
-    p.line([(28, 12), (34, 22)], 3, hair)                     # hair out the back
-    p.rect(17, 13, 19, 15, INK); p.rect(21, 13, 23, 15, INK)
-    p.line([(15, 10), (27, 10)], 1.6, steelL)                 # helm rim
-    p.line([(18, 18), (21, 18)], 0.8, (120, 60, 60))
-    return p.finish()
+# ---------------------------------------------------------------- Tharki's women: tee + jeans + sneakers, sword
+WOMAN = dict(skin=(196, 140, 108), skinD=(150, 100, 78), hair=(40, 26, 30), hairL=(80, 56, 52),
+             top=(214, 86, 98), topD=(160, 56, 70), jeans=(64, 88, 140), jeansD=(42, 58, 98), shoe=(226, 222, 214))
+
+def woman(ph, n=4, wings=False, sword=True, glow=None, W=46, H=66, k=1.0):
+    c = WOMAN
+    p = Pen(W, H)
+    sx = lambda x: x * k + (W - 46 * k) / 2
+    sy = lambda y: y * k + (H - 66 * k)
+    P = lambda pts: [(sx(x), sy(y)) for x, y in pts]
+    t = ph / n * 2 * math.pi
+    if wings:                                                      # translucent butterfly wings from the upper back
+        open_ = 0.55 + 0.45 * math.cos(t)                          # 1 = spread, ~0.1 = folded
+        p.ell(sx(8), sy(10), sx(40), sy(50), glow + (34,))         # soft aura
+        for dirx, alpha in ((1, 165), (-1, 120)):                  # back wing (+x), front wing (-x, fainter)
+            root = (27, 26)
+            def wpt(dx, dy): return (root[0] + dirx * dx * open_ + (1 - open_) * 3, root[1] + dy)
+            up = [root, wpt(6, -12), wpt(15, -16), wpt(19, -9), wpt(13, -2)]
+            lo = [root, wpt(12, 2), wpt(14, 9), wpt(8, 12), wpt(3, 6)]
+            p.poly(P(up), glow + (alpha,)); p.poly(P(lo), glow + (alpha - 25,))
+            p.line(P([root, wpt(14, -12)]), 0.7 * k, (255, 255, 255, alpha))   # vein
+    # legs: jeans, sneakers (walk cycle; fairy floats with legs together)
+    for leg in (1, 0):
+        sw = 0 if wings else math.sin(t + leg * math.pi) * 4.5
+        col, hi = (c['jeansD'], None) if leg else (c['jeans'], (96, 122, 176))
+        knee = (22 + leg * 3 + sw * 0.5, 52)
+        foot = (21 + leg * 3 + sw, 62 if not wings else 60 - leg * 2)
+        limb(p, P([(22 + leg * 3, 41), knee, foot]), 5.0 * k, col, hi)
+        p.ell(*[v for xy in P([(foot[0] - 4.5, foot[1] - 1.5), (foot[0] + 2.5, foot[1] + 3)]) for v in xy], c['shoe'])
+    # hips + top (fitted tee)
+    p.poly(P([(17.5, 36), (29.5, 36), (31, 44), (16, 44)]), c['jeans'])            # hips
+    p.ell(*[v for xy in P([(15.5, 36), (31.5, 45)]) for v in xy], c['jeans'])
+    # fitted top: rounded shoulders, narrower waist
+    p.poly(P([(16, 25), (31, 25), (29.5, 34), (30, 39), (17.5, 39), (18, 34)]), c['top'])
+    p.ell(*[v for xy in P([(15, 21), (32, 29)]) for v in xy], c['top'])
+    p.poly(P([(27, 23), (31.5, 25), (29.5, 34), (30, 39), (27.5, 39)]), c['topD'])
+    p.line(P([(18.5, 38.5), (29.5, 38.5)]), 0.8 * k, c['topD'])                     # hem
+    p.ell(*[v for xy in P([(19, 18), (28, 24)]) for v in xy], c['skin'])            # neck
+    # far arm
+    limb(p, P([(29, 24), (32, 31), (30, 37)]), 3.4 * k, c['skinD'])
+    # head: hair with ponytail that swings
+    sway = math.sin(t) * 2
+    p.line(P([(28, 9), (33, 13 + sway), (35, 22 + sway)]), 3.4 * k, c['hair'])     # ponytail
+    p.ell(*[v for xy in P([(16, 5), (29, 20)]) for v in xy], c['skin'])
+    p.ell(*[v for xy in P([(16, 3.5), (30, 12)]) for v in xy], c['hair'])
+    p.poly(P([(26, 6), (30, 8), (29, 16), (26, 13)]), c['hair'])
+    p.line(P([(18, 6), (24, 5)]), 1 * k, c['hairL'])
+    p.rect(*[v for xy in P([(18, 12.5), (19.6, 14.2)]) for v in xy], INK)
+    p.rect(*[v for xy in P([(21.8, 12.5), (23.4, 14.2)]) for v in xy], INK)
+    p.line(P([(18.5, 17.6), (21, 17.4)]), 0.8 * k, (170, 70, 80))
+    # near arm (+ sword pointing forward/down-left)
+    if sword:
+        swing = math.sin(t) * 1.5
+        limb(p, P([(19, 24), (15, 31), (11, 32 + swing)]), 3.6 * k, c['skin'], (226, 176, 144))
+        p.line(P([(13, 33 + swing), (9, 31 + swing)]), 2.2 * k, (60, 44, 36))                  # grip
+        p.line(P([(10.5, 29 + swing), (11.5, 35 + swing)]), 1.4 * k, (190, 160, 80))           # guard
+        p.line(P([(9, 32 + swing), (-3, 41 + swing)]), 2.0 * k, (196, 204, 214))                # blade
+        p.line(P([(8, 31.6 + swing), (-2, 39.4 + swing)]), 0.7 * k, (246, 248, 252))
+    else:                                                          # fairy: hand out, casting
+        limb(p, P([(19, 24), (14, 29), (10, 27)]), 3.4 * k, c['skin'], (226, 176, 144))
+        p.ell(*[v for xy in P([(5, 23), (11, 29)]) for v in xy], glow + (200,))
+    return p.finish_soft()
 
 
-# ---------------------------------------------------------------- Fairies (enemy pink / friendly teal)
-def fairy(ph, size, body, wing, glow):
-    p = Pen(size, size)
-    k = size / 30
-    up = ph == 0
-    # glow halo (drawn faint, survives as a soft ring of pixels)
-    p.ell(5 * k, 5 * k, 25 * k, 25 * k, glow + (60,))
-    wy = -4 if up else 3
-    for side in (-1, 1):
-        cx = 15 * k + side * 7 * k
-        p.ell(cx - 6 * k, (9 + wy) * k, cx + 6 * k, (17 + wy) * k, wing)
-        p.ell(cx - 4 * k, (15 + wy / 2) * k, cx + 4 * k, (21 + wy / 2) * k, wing)
-    p.ell(11 * k, 13 * k, 19 * k, 25 * k, body)              # dress
-    p.ell(11.5 * k, 6 * k, 18.5 * k, 13.5 * k, (232, 206, 190))  # head
-    p.ell(11 * k, 5 * k, 19 * k, 9.5 * k, (60, 40, 50))      # hair
-    p.rect(12.8 * k, 9.5 * k, 14 * k, 10.7 * k, INK); p.rect(16 * k, 9.5 * k, 17.2 * k, 10.7 * k, INK)
-    p.line([(20 * k, 15 * k), (24 * k, 10 * k)], 1, (230, 220, 160))  # wand
-    p.ell(23 * k, 8 * k, 26 * k, 11 * k, (255, 240, 170))
-    return p.finish()
+def fairy(ph, glow):
+    return woman(ph, n=4, wings=True, sword=False, glow=glow, W=48, H=56, k=0.8)
 
 
 # ---------------------------------------------------------------- Weapon icons (32x32)
@@ -245,9 +287,9 @@ def hammer(size):
 if __name__ == '__main__':
     sheet([monkey(i) for i in range(4)], 'N2.png')
     sheet([aunty(i) for i in range(2)], 'N4.png')
-    sheet([warrior(i) for i in range(2)], 'M3.png')
-    sheet([fairy(i, 30, (226, 120, 170), (250, 200, 230), (255, 120, 190)) for i in range(2)], 'M4.png')
-    sheet([fairy(i, 32, (80, 190, 176), (200, 245, 236), (120, 255, 220)) for i in range(2)], 'W5.png')
+    sheet([woman(i) for i in range(4)], 'M3.png')
+    sheet([fairy(i, (255, 170, 215)) for i in range(4)], 'M4.png')       # Tharki's fairy: pink glow
+    sheet([fairy(i, (150, 245, 225)) for i in range(4)], 'W5.png')       # same fairy once she's yours: teal glow
     fists().save(OUT + 'W0.png'); gloves().save(OUT + 'W1.png'); belt().save(OUT + 'W2.png')
     sabal().save(OUT + 'W3.png'); hammer(32).save(OUT + 'W6.png'); hammer(24).save(OUT + 'M5.png')
     print('sprites written')

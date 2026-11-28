@@ -469,7 +469,7 @@ class LevelScene extends Phaser.Scene {
       this.physics.add.collider(c, this.movers, null, (o, z) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= z.body.top + 8);
     }
     if (this.pets.includes('healer')) {
-      this.fairy = this.add.sprite(p.x, p.y - 50, 'W5').setDisplaySize(26, 26).setDepth(6);
+      this.fairy = this.add.sprite(p.x, p.y - 50, 'W5').setDisplaySize(32, 37).setDepth(6);
       if (this.anims.exists('anim_W5')) this.fairy.play('anim_W5');
       this.fairy.nextHeal = 0; this.healsLeft = PETS.healer.perLevel;
     }
@@ -913,7 +913,8 @@ class LevelScene extends Phaser.Scene {
       writeSave(this.save);
       const cx = VW / 2, cy = VH / 2;
       this.add.rectangle(cx, cy, VW, 160, 0x000000, 0.7).setScrollFactor(0).setDepth(110);
-      const ic = this.add.image(cx, cy - 25, w.icon).setScrollFactor(0).setDepth(111).setDisplaySize(56, 56);
+      const ic = this.add.image(cx, cy - 25, w.icon).setScrollFactor(0).setDepth(111);
+      ic.setScale(56 / Math.max(ic.width, ic.height));                 // fit, keep shape
       this.tweens.add({ targets: ic, angle: 360, duration: 800 });
       this.add.text(cx, cy + 30, `${this.B.name} defeated!\n${pet ? `The ${w.name} joins Dhruv for good!` : `Dhruv got the ${w.name}!`}`, TXT(20, '#ffd27a')).setOrigin(0.5).setAlign('center').setScrollFactor(0).setDepth(111);
       this.time.delayedCall(3000, () => this.scene.start('Map'));
