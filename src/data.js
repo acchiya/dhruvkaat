@@ -24,12 +24,12 @@ window.itemInfo = id => WEAPONS[id] || PETS[id];
 // Regular enemies + minions.  ai: see LevelScene.updateEnemy
 window.ENEMIES = {
   bobba:   { name: 'Bobba',   sprite: 'N1', w: 40, h: 60, hp: 3, contact: 0, ai: 'bobba', speed: 40 },
-  monkey:  { name: 'Monkey',  sprite: 'N2', w: 32, h: 32, hp: 2, contact: 1, ai: 'monkey', speed: 170 },
+  monkey:  { name: 'Monkey',  sprite: 'N2', w: 40, h: 34, hp: 2, contact: 1, ai: 'monkey', speed: 170 },
   gayansh: { name: 'Gayansh', sprite: 'N3', w: 40, h: 60, hp: 3, contact: 0, ai: 'gayansh', speed: 60 },
-  aunty:   { name: 'Aunty',   sprite: 'N4', w: 40, h: 60, hp: 1, invulnerable: true, contact: 1, ai: 'aunty' },
+  aunty:   { name: 'Aunty',   sprite: 'N4', w: 46, h: 68, hp: 1, invulnerable: true, contact: 1, ai: 'aunty' },
   cat:     { name: 'Cat',     sprite: 'M1', w: 32, h: 24, hp: 1, contact: 1, ai: 'chaser', speed: 150 },
-  warrior: { name: 'Warrior', sprite: 'M3', w: 40, h: 56, hp: 1, contact: 1, ai: 'melee', dmg: 1, speed: 110, range: 50, windup: 350, cd: 1100 },
-  fairy:   { name: 'Fairy',   sprite: 'M4', w: 28, h: 28, hp: 1, ai: 'fairy', fly: true },
+  warrior: { name: 'Warrior', sprite: 'M3', w: 46, h: 64, hp: 1, contact: 1, ai: 'melee', dmg: 1, speed: 110, range: 50, windup: 350, cd: 1100 },
+  fairy:   { name: 'Fairy',   sprite: 'M4', w: 30, h: 30, hp: 1, ai: 'fairy', fly: true },
 };
 
 // Bosses. `mini` = stats when met inside the level, `boss` = phase-1 stats in the arena.

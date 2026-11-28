@@ -55,6 +55,8 @@ class Boot extends Phaser.Scene {
       this.anims.create({ key: 'fall', frames: [{ key: k, frame: 9 }] });
       if (this.textures.get(k).frameTotal > 11) this.anims.create({ key: 'duck', frames: [{ key: k, frame: 10 }] });
     }
+    IMAGES.filter(a => a.anim && this.textures.get(a.code).frameTotal > 2).forEach(a =>
+      this.anims.create({ key: 'anim_' + a.code, frames: this.anims.generateFrameNumbers(a.code), frameRate: a.anim, repeat: -1 }));
     this.registry.set('save', loadSave());
     this.scene.launch('Touch');                     // mobile joystick overlay (hidden on desktop)
     this.scene.start('Title');
@@ -467,7 +469,8 @@ class LevelScene extends Phaser.Scene {
       this.physics.add.collider(c, this.movers, null, (o, z) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= z.body.top + 8);
     }
     if (this.pets.includes('healer')) {
-      this.fairy = this.add.image(p.x, p.y - 50, 'W5').setDisplaySize(24, 24).setDepth(6);
+      this.fairy = this.add.sprite(p.x, p.y - 50, 'W5').setDisplaySize(26, 26).setDepth(6);
+      if (this.anims.exists('anim_W5')) this.fairy.play('anim_W5');
       this.fairy.nextHeal = 0; this.healsLeft = PETS.healer.perLevel;
     }
   }
@@ -569,6 +572,7 @@ class LevelScene extends Phaser.Scene {
     e.setDisplaySize(d.w, d.h); e.def = d; e.type = type;
     e.hp = e.maxHp = d.hp; e.state = 'idle'; e.until = 0; e.nextAttack = 0; e.stunUntil = 0; e.minions = [];
     e.facing = -1; e.baseX = x;
+    if (this.anims.exists('anim_' + d.sprite)) e.play({ key: 'anim_' + d.sprite, startFrame: Math.floor(Math.random() * 2) });
     if (d.fly) e.body.setAllowGravity(false);
     if (d.ai === 'aunty') {                       // hides underground until Dhruv comes close
       e.body.setImmovable(true); e.body.setAllowGravity(false);
@@ -870,6 +874,9 @@ class LevelScene extends Phaser.Scene {
         else { e.setVelocityX(0); if (d.ai === 'bobba') { e.facing *= -1; e.until = t + 2000; } }
       }
     }
+    if ((d.ai === 'monkey' || e.type === 'warrior' && !e.isBoss) && e.anims.currentAnim)       // walk cycles only while moving
+      Math.abs(e.body.velocity.x) > 5 || !e.body.blocked.down ? e.anims.resume() : e.anims.pause();
+    if (d.ai === 'aunty' && !this.registry.get('placeholders').has(e.texture.key)) e.setFlipX(p.x > e.x);   // she faces Dhruv
     if (d.ai !== 'aunty' && d.ai !== 'fairy' && !this.registry.get('placeholders').has(e.texture.key)) e.setFlipX(e.body.velocity.x > 0 || (e.state !== 'idle' && e.facing > 0));
   }
 
