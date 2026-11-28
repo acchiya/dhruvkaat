@@ -56,6 +56,7 @@ class Boot extends Phaser.Scene {
       if (this.textures.get(k).frameTotal > 11) this.anims.create({ key: 'duck', frames: [{ key: k, frame: 10 }] });
     }
     this.registry.set('save', loadSave());
+    this.scene.launch('Touch');                     // mobile joystick overlay (hidden on desktop)
     this.scene.start('Title');
   }
 }
@@ -68,9 +69,11 @@ class Title extends Phaser.Scene {
     this.add.image(0, 0, 'fx_vignette').setOrigin(0).setDisplaySize(VW, VH);
     this.add.image(VW / 2, 120, 'F1').setDisplaySize(400, 100);
     this.add.text(VW / 2, 200, TEXT.title, TXT(36, '#ffd27a')).setOrigin(0.5);
-    const go = this.add.text(VW / 2, 270, 'Press ENTER  /  A', TXT(20)).setOrigin(0.5);
+    const go = this.add.text(VW / 2, 270, TOUCH_ON ? 'Tap to start' : 'Press ENTER  /  A', TXT(20)).setOrigin(0.5);
+    this.input.once('pointerup', () => { if (TOUCH_ON) this.scene.start('Map'); });
     this.tweens.add({ targets: go, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
-    this.add.text(VW / 2, 385, CONTROLS_HELP, TXT(12, '#ccc')).setOrigin(0.5);
+    if (!TOUCH_ON) this.add.text(VW / 2, 385, CONTROLS_HELP, TXT(12, '#ccc')).setOrigin(0.5);
+    else this.add.text(VW / 2, 360, 'Left thumb: move (drag anywhere on the left)\nRight thumb: JUMP · HIT · DASH · ⇄ switch weapon\n⛶ full screen   II pause', TXT(14, '#ccc')).setOrigin(0.5).setAlign('center');
     this.ctl = new Controls(this);
   }
   update() { this.ctl.poll(); if (this.ctl.pressed('confirm')) this.scene.start('Map'); }
@@ -110,6 +113,8 @@ class MapScene extends Phaser.Scene {
       const col = cleared ? 0x2ecc71 : open ? 0xffd27a : 0x666666;
       this.add.circle(s.x, s.y, 11, 0x000000, 0.7);
       const c = this.add.circle(s.x, s.y, 8, col).setStrokeStyle(2, 0xffffff);
+      if (open) this.add.circle(s.x, s.y, 22, 0xffffff, 0.001).setInteractive({ useHandCursor: true })   // tap a stop: select, tap again: play
+        .on('pointerup', () => { if (this.cursor === i) this.enter(); else this.moveTo(i); });
       if (open && !cleared) this.tweens.add({ targets: c, scale: 1.3, yoyo: true, repeat: -1, duration: 500 });
       this.add.text(s.x, s.y, i === 6 ? '?' : cleared ? '✓' : String(i + 1), TXT(11)).setOrigin(0.5);
     });
@@ -156,7 +161,7 @@ class MapScene extends Phaser.Scene {
     else this.tweens.add({ targets: this.dhruv, x: s.x, y: s.y - 8, duration: 300 });
     const L = LEVELS[i], B = BOSSES[L.boss], save = this.registry.get('save');
     this.info.setText(`Level ${i + 1}: ${L.name}  ·  Boss: ${B.name}  ·  Reward: ${itemInfo(L.reward).name}` +
-      (save.cleared.includes(i) ? '  ✓' : '') + '   [ENTER]');
+      (save.cleared.includes(i) ? '  ✓' : '') + (TOUCH_ON ? '   [tap again / JUMP]' : '   [ENTER]'));
   }
   enter() { this.scene.start('Level', { level: this.cursor }); }
   flash(text) {
@@ -227,7 +232,7 @@ class LevelScene extends Phaser.Scene {
 
     // Input
     this.ctl = new Controls(this);
-    this.input.on('pointerdown', () => !this.paused && this.attack());
+    this.input.on('pointerdown', () => !this.paused && !TOUCH_ON && this.attack());   // click-to-attack is desktop only
     this.events.on('resume', () => { this.paused = false; this.ctl.sync(); this.sound.resumeAll(); });
     if (this.input.gamepad) this.input.gamepad.on('disconnected', () => this.openPause());
 
@@ -1078,7 +1083,10 @@ class GameOver extends Phaser.Scene {
     this.sound.stopAll();
     this.cameras.main.setBackgroundColor('#140808');
     this.add.text(VW / 2, 190, TEXT.gameOver, TXT(34, '#ff6b6b')).setOrigin(0.5);
-    this.add.text(VW / 2, 260, 'ENTER / A  retry   ·   ESC / B  map', TXT(18)).setOrigin(0.5);
+    if (TOUCH_ON) {
+      this.add.text(VW / 2 - 110, 270, '[ Retry ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.scene.start('Level', { level: this.level }));
+      this.add.text(VW / 2 + 110, 270, '[ Map ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.scene.start('Map'));
+    } else this.add.text(VW / 2, 260, 'ENTER / A  retry   ·   ESC / B  map', TXT(18)).setOrigin(0.5);
     this.ctl = new Controls(this);
   }
   update() {
@@ -1096,5 +1104,5 @@ window.game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { y: 1100 }, debug: false, overlapBias: 8 } },
   input: { gamepad: true },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [Boot, Title, MapScene, LevelScene, Pause, GameOver],
+  scene: [Boot, Title, MapScene, LevelScene, Pause, GameOver, TouchScene],
 });

@@ -23,6 +23,8 @@ Then open http://localhost:8000 (from inside this folder).
 
 Gamepad: press any button once after plugging in. Unplugging it mid-level pauses the game.
 
+**Phone / tablet:** touch controls appear automatically on touch screens. Hold the phone sideways. Drag anywhere on the left half to move (stick down = duck, down + JUMP = drop off a ledge). Right side: JUMP, HIT, DASH, ⇄ switch weapon. Top centre: ⛶ full screen, II pause. Menus: tap, or JUMP = select and DASH = back.
+
 Weapons: Fists, Boxing Gloves, Belt, Sabal, Hammer. The Pet Cat and Fairy Healer are companions: once won they're always with you.
 
 Falling into a pit costs 1 heart and puts you back on the last safe ground.
@@ -38,6 +40,7 @@ Progress (cleared levels, weapons) is saved in the browser.
 - `src/terrain.js`: uneven terrain + parkour generator (bumpy ground, pits, pillar hops, climb walls, ledges, moving platforms, elevators)
 - `src/theme.js`: college look per area (paving, running track, road, classroom floor, hostel pavers/concrete) + campus props and backdrop
 - `src/controls.js`: keyboard + gamepad input
+- `src/touch.js`: mobile joystick + buttons
 - `src/main.js`: game engine (map, level, combat, bosses)
 - `ASSETS.md`: checklist of everything to provide
 - `art-src/`: source images and scripts that build sprites

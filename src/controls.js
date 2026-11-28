@@ -20,20 +20,21 @@ class Controls {
     const k = this.k, p = this.pad();
     const B = i => !!(p && p.buttons[i] && p.buttons[i].pressed);
     const sx = p && p.axes.length ? p.axes[0].getValue() : 0, sy = p && p.axes.length > 1 ? p.axes[1].getValue() : 0;
+    const T = window.TOUCH || {};                                    // mobile joystick + buttons (touch.js)
     this.prev = this.cur;
     this.cur = {
-      left: k.LEFT.isDown || k.A.isDown || B(PAD.LEFT) || sx < -0.4,
-      right: k.RIGHT.isDown || k.D.isDown || B(PAD.RIGHT) || sx > 0.4,
-      up: k.UP.isDown || k.W.isDown || B(PAD.UP) || sy < -0.6,
-      down: k.DOWN.isDown || k.S.isDown || B(PAD.DOWN) || sy > 0.6,
-      jump: k.UP.isDown || k.W.isDown || k.SPACE.isDown || B(PAD.A),
-      attack: k.J.isDown || k.K.isDown || k.X.isDown || B(PAD.X),
-      dash: k.SHIFT.isDown || B(PAD.B) || B(PAD.RT),
+      left: k.LEFT.isDown || k.A.isDown || B(PAD.LEFT) || sx < -0.4 || !!T.left,
+      right: k.RIGHT.isDown || k.D.isDown || B(PAD.RIGHT) || sx > 0.4 || !!T.right,
+      up: k.UP.isDown || k.W.isDown || B(PAD.UP) || sy < -0.6 || !!T.up,
+      down: k.DOWN.isDown || k.S.isDown || B(PAD.DOWN) || sy > 0.6 || !!T.down,
+      jump: k.UP.isDown || k.W.isDown || k.SPACE.isDown || B(PAD.A) || !!T.jump,
+      attack: k.J.isDown || k.K.isDown || k.X.isDown || B(PAD.X) || !!T.attack,
+      dash: k.SHIFT.isDown || B(PAD.B) || B(PAD.RT) || !!T.dash,
       prevWeapon: k.Q.isDown || B(PAD.LB),
-      nextWeapon: k.E.isDown || B(PAD.RB) || B(PAD.Y),
-      pause: k.ESC.isDown || k.P.isDown || B(PAD.START) || B(PAD.BACK),
-      confirm: k.ENTER.isDown || k.SPACE.isDown || B(PAD.A) || B(PAD.START),
-      back: k.ESC.isDown || B(PAD.B),
+      nextWeapon: k.E.isDown || B(PAD.RB) || B(PAD.Y) || !!T.swap,
+      pause: k.ESC.isDown || k.P.isDown || B(PAD.START) || B(PAD.BACK) || !!T.pause,
+      confirm: k.ENTER.isDown || k.SPACE.isDown || B(PAD.A) || B(PAD.START) || !!T.jump,
+      back: k.ESC.isDown || B(PAD.B) || !!T.dash,
     };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'].forEach((n, i) => { this.cur['slot' + i] = k[n].isDown; });
   }

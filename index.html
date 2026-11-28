@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Dhruvkaat</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #111; }
+    html, body { margin: 0; height: 100%; background: #111; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     body { display: flex; align-items: center; justify-content: center; }
     canvas { max-width: 100vw; max-height: 100vh; image-rendering: pixelated; }
   </style>
@@ -20,7 +22,7 @@
       s.src = files[0] + '?v=' + Date.now();
       s.onload = () => load(files.slice(1));
       document.body.appendChild(s);
-    })(['src/assets.js', 'src/data.js', 'src/art.js', 'src/theme.js', 'src/terrain.js', 'src/controls.js', 'src/main.js']);
+    })(['src/assets.js', 'src/data.js', 'src/art.js', 'src/theme.js', 'src/terrain.js', 'src/controls.js', 'src/touch.js', 'src/main.js']);
   </script>
 </body>
 </html>
