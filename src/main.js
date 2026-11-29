@@ -182,7 +182,7 @@ class MapScene extends Phaser.Scene {
 // =====================================================================
 class LevelScene extends Phaser.Scene {
   constructor() { super('Level'); }
-  init(d) { this.levelIndex = d.level; this.L = LEVELS[d.level]; this.B = BOSSES[this.L.boss]; }
+  init(d) { this.levelIndex = d.level; this.L = LEVELS[d.level]; this.B = BOSSES[this.L.boss]; this.from = d.from || 'start'; }
 
   create() {
     const L = this.L, W = LEVEL_LEN + ARENA_W;
@@ -193,7 +193,7 @@ class LevelScene extends Phaser.Scene {
     this.weapon = this.owned[this.owned.length - 1];
     // The scene object is reused between runs: reset everything that belongs to one run
     this.arenaOn = false; this.bobbaUsed = false; this.boss = null; this.bossBar = null; this.teleportTo = undefined;
-    this.hammerOut = null; this.usedX = []; this.spots = null; this.wasGround = false;
+    this.hammerOut = null; this.usedX = []; this.spots = null; this.wasGround = false; this.chaiDone = false;
     this.events.off('resume');
     music(this, 'S7');
 
@@ -231,6 +231,9 @@ class LevelScene extends Phaser.Scene {
 
     // Spawn level content
     this.placeEnemies();
+    this.makeChai();
+    if (this.from === 'chai') { p.setPosition(this.chaiX, this.groundY(this.chaiX) - 40); this.safeX = this.chaiX; this.chaiDone = true; this.chaiSign.setText('✓'); }
+    if (this.from === 'boss') { p.setPosition(LEVEL_LEN + 120, GROUND_Y - 40); this.chaiDone = true; this.time.delayedCall(30, () => this.startBoss()); }
     this.makePets();
 
     // Camera + atmosphere
@@ -266,6 +269,23 @@ class LevelScene extends Phaser.Scene {
       else { const e = this.spawnEnemy(k, x); if (k === 'aunty') e.line = TEXT.aunty[lines++ % TEXT.aunty.length]; }
     });
     this.placing = false;
+  }
+
+  // Chai stall checkpoint: refills hearts once and becomes the respawn point
+  makeChai() {
+    const want = LEVEL_LEN * RULES.chaiAt;
+    const x = this.chaiX = (this.spots || []).filter(s => this.usedX.every(u => Math.abs(u - s) > 90)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
+    const y = this.groundY(x);
+    this.add.image(x, y + 2, 'prop_chai').setOrigin(0.5, 1).setDepth(3);
+    this.add.image(x + 10, y - 26, 'fx_glow').setScale(2.4).setTint(0xffc070).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(3);
+    this.chaiSign = this.add.text(x, y - 62, 'CHAI ☕', TXT(11, '#ffd27a')).setOrigin(0.5).setDepth(3);
+  }
+  checkChai() {
+    if (this.chaiDone || Math.abs(this.player.x - this.chaiX) > 30) return;
+    this.chaiDone = true; this.safeX = this.chaiX;
+    this.hp = PLAYER.hp; this.updateHud(); sfx(this, 'S10');
+    this.chaiSign.setText('✓ saved'); this.say(this.player, '+chai', 900, '#ffd27a');
+    this.banner('Chai break! Hearts refilled · checkpoint saved', 2200);
   }
 
   // ---------------- World ----------------
@@ -484,21 +504,52 @@ class LevelScene extends Phaser.Scene {
     const p = this.player;
     if (this.cat) {
       const c = this.cat, P = PETS.cat, ground = c.body.blocked.down || c.body.touching.down;
+      // chewing: sit on the enemy, shake, then it's gone
+      if (c.holding) {
+        const e = c.holding;
+        if (!e.active) { c.holding = null; c.body.setAllowGravity(true); }
+        else {
+          e.setVelocity(0, 0);
+          c.body.reset(e.x + Math.sin(t / 30) * 2, e.y - e.displayHeight * 0.25);
+          if (t > c.chewDone) {
+            c.holding = null; c.target = null; c.body.setAllowGravity(true); c.restUntil = t + P.restMs;
+            this.killEnemy(e); this.say(c, '*burp*', 900, '#ffd27a');
+          }
+          return this.updateFairy(t);
+        }
+      }
       // lost (fell, or left far behind): reappear next to Dhruv
       if (c.y > VH + 30 || Math.abs(c.x - p.x) > 450) { c.body.reset(p.x - this.facing * 30, p.y - 10); this.dust(c.x, c.y + 10); }
-      const target = this.enemies.getChildren().filter(e => e.active && !e.def.invulnerable && !e.hidden && !e.powering &&
-        Math.abs(e.x - p.x) - e.displayWidth / 2 < P.notice && Math.abs(e.y - p.y) < 80)      // only enemies close to Dhruv
-        .sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0];
+      const ok = e => e.active && !e.def.invulnerable && !e.hidden && !e.powering && !e.def.fly && !e.heldBy && Math.abs(e.y - p.y) < 90;
+      const near = (e, r) => Math.abs(e.x - p.x) - e.displayWidth / 2 < r;
+      let target = null;
+      const view = this.cameras.main.worldView;
+      if (t > (c.restUntil || 0) && c.target && c.target.type === 'monkey' && ok(c.target) && c.target.x > view.left && c.target.x < view.right) {
+        target = c.target;                                       // locked on a monkey: chase it anywhere on screen
+      } else if (t > (c.restUntil || 0)) {
+        const list = this.enemies.getChildren().filter(ok);
+        target = list.filter(e => e.type === 'monkey' && near(e, P.monkeyNotice)).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0]   // monkeys first
+          || list.filter(e => near(e, P.notice)).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0];
+      } else {                                                   // resting: only nibble bosses that are right there
+        target = this.enemies.getChildren().filter(e => ok(e) && e.isBoss !== undefined && near(e, P.notice))[0] || null;
+      }
+      c.target = target;
       let goal = p.x - this.facing * 36;
       if (target) {
         const gap = Math.abs(target.x - c.x) - target.displayWidth / 2;
-        goal = target.x - Math.sign(target.x - c.x || 1) * (target.displayWidth / 2 + 6);
-        if (gap <= P.reach && t > c.nextBite) {                                  // bite: close range only
-          c.nextBite = t + P.cd; this.damageEnemy(target, P.dmg, 0);
-          if (ground) c.setVelocityY(-120);
+        goal = target.x - Math.sign(target.x - c.x || 1) * (target.displayWidth / 2 + 4);
+        if (gap <= P.reach) {
+          if (target.isBoss === undefined && t > (c.restUntil || 0)) {                 // regular enemy: pounce, hold, chew
+            c.holding = target; target.heldBy = c; c.chewDone = t + P.chewMs; c.body.setAllowGravity(false);
+            target.setVelocity(0, 0); this.say(target, '*nom nom*', P.chewMs, '#ffb3b3');
+            if (this.grabbedBy === target) this.grabbedBy = null;
+            return this.updateFairy(t);
+          }
+          if (t > c.nextBite) { c.nextBite = t + P.cd; this.damageEnemy(target, P.dmg, 0); if (ground) c.setVelocityY(-120); }   // bosses / minis: bite
         }
       }
-      const dx = goal - c.x, vx = Math.abs(dx) < 8 ? 0 : Math.sign(dx) * Math.min(P.speed, Math.abs(dx) * 5);
+      const speed = target && target.type === 'monkey' ? P.speed * 1.15 : P.speed;
+      const dx = goal - c.x, vx = Math.abs(dx) < 8 ? 0 : Math.sign(dx) * Math.min(speed, Math.abs(dx) * 5);
       c.setVelocityX(vx);
       if (ground && vx) {                                                        // walks; hops steps and gaps
         const dir = Math.sign(vx);
@@ -507,6 +558,10 @@ class LevelScene extends Phaser.Scene {
       }
       if (!this.registry.get('placeholders').has('W4') && vx) c.setFlipX(vx < 0);
     }
+    this.updateFairy(t);
+  }
+  updateFairy(t) {
+    const p = this.player;
     if (this.fairy) {
       const f = this.fairy;
       f.setPosition(Phaser.Math.Linear(f.x, p.x - this.facing * 24, 0.2), p.y - 46 + Math.sin(t / 250) * 4);
@@ -645,7 +700,7 @@ class LevelScene extends Phaser.Scene {
     this.updateHud();
     this.cameras.main.shake(120, 0.006);
     if (this.hp <= 0) return this.die();
-    this.invulnUntil = t + 900; this.knockUntil = t + 220;
+    this.invulnUntil = t + PLAYER.invulnMs; this.knockUntil = t + 220;
     const dir = Math.sign(this.player.x - src.x) || -this.facing;
     this.player.setVelocity(dir * 320, -220);
     this.tweens.add({ targets: this.player, alpha: 0.3, yoyo: true, repeat: 4, duration: 90, onComplete: () => this.player.setAlpha(1) });
@@ -655,7 +710,8 @@ class LevelScene extends Phaser.Scene {
     this.dead = true; sfx(this, 'S5');
     this.player.setTint(0x884444).setVelocity(0, -200);
     this.player.body.checkCollision.none = true;
-    this.time.delayedCall(1200, () => this.scene.start('GameOver', { level: this.levelIndex }));
+    const from = this.arenaOn ? 'boss' : this.chaiDone ? 'chai' : 'start';
+    this.time.delayedCall(1200, () => this.scene.start('GameOver', { level: this.levelIndex, from }));
   }
 
   // ---------------- Enemies ----------------
@@ -715,7 +771,7 @@ class LevelScene extends Phaser.Scene {
   }
 
   touchEnemy(e) {
-    if (!e.active || this.dead) return;
+    if (!e.active || this.dead || e.heldBy) return;
     const ai = e.def.ai;
     if (ai === 'bobba') return this.bobbaTouch();
     if (ai === 'gayansh') return this.grab(e);
@@ -726,8 +782,8 @@ class LevelScene extends Phaser.Scene {
         e.carrying = w; this.owned = this.owned.filter(x => x !== w);
         this.setWeapon('fists');
         e.icon = this.add.image(e.x, e.y - 26, WEAPONS[w].icon).setDisplaySize(18, 18).setDepth(8);
-        e.escapeAt = this.gt + 9000; e.runDir = undefined;
-        e.timer = this.add.text(e.x, e.y - 44, '9', TXT(12, '#ff6b6b')).setOrigin(0.5).setDepth(8);
+        e.escapeAt = this.gt + RULES.monkeyStealMs; e.runDir = undefined;
+        e.timer = this.add.text(e.x, e.y - 44, String(RULES.monkeyStealMs / 1000), TXT(12, '#ff6b6b')).setOrigin(0.5).setDepth(8);
         this.banner(`Monkey stole your ${WEAPONS[w].name}! Kill it!`);
       }
       return;
@@ -816,7 +872,7 @@ class LevelScene extends Phaser.Scene {
   lightning(e) {
     const x = this.player.x;
     const warn = this.add.rectangle(x, VH / 2, 44, VH, 0xff3030, 0.25).setDepth(3);
-    this.time.delayedCall(700, () => {
+    this.time.delayedCall(e.def.warnMs || 700, () => {
       warn.destroy();
       if (!e.active) return;
       const bolt = this.add.rectangle(x, VH / 2, 34, VH, 0xcfe8ff, 0.95).setDepth(20);
@@ -831,6 +887,7 @@ class LevelScene extends Phaser.Scene {
     if (e.label) e.label.setPosition(e.x, e.y - e.displayHeight / 2 - 12);
     if (e.mount) e.mount.setPosition(e.x, e.y + e.displayHeight / 2 - 40).setFlipX(e.flipX);
     if (e.icon) e.icon.setPosition(e.x, e.y - 26);
+    if (e.heldBy) { e.setVelocityX(0); return; }                // being chewed by the pet cat
     if (e.powering || t < e.stunUntil) return;
     if (e.type === 'monkey') {                       // the monkey never falls: remember safe ground, rescue if needed
       if (e.body.blocked.down && this.topAt(e.x - 24) !== null && this.topAt(e.x + 24) !== null) e.safeX = e.x;
@@ -915,6 +972,16 @@ class LevelScene extends Phaser.Scene {
         e.setVelocityX(e.facing * d.speed);
         break;
       case 'monkey':
+        if (this.cat && this.cat.target === e) {                // the pet cat is after it: run from the cat
+          if (!e.scared) { e.scared = true; this.say(e, '!!', 700, '#ffd27a'); }
+          const away = Math.sign(e.x - this.cat.x) || 1, v = this.cameras.main.worldView;
+          const blocked = this.topAt(e.x + away * 30) === null || e.x + away * 40 > v.right || e.x + away * 40 < v.left;
+          e.setVelocityX(blocked ? -away * 60 : away * 200);
+          if (e.body.blocked.down && t > (e.nextHop || 0) && this.clearPath(e.x, away, 160)) { e.nextHop = t + 600; e.setVelocityY(-400); }
+          if (e.timer && e.carrying) e.timer.setText(Math.ceil((e.escapeAt - t) / 1000)).setPosition(e.x, e.y - 44);
+          break;
+        }
+        e.scared = false;
         if (e.carrying) {
           // flees but never leaves the screen: turns at the screen edge and jumps over Dhruv
           const v = this.cameras.main.worldView, ground = e.body.blocked.down;
@@ -985,6 +1052,7 @@ class LevelScene extends Phaser.Scene {
     this.physics.world.setBounds(LEVEL_LEN, 0, ARENA_W, VH, true, true, false, false);
     this.enemies.getChildren().slice().forEach(e => { if (e.x < LEVEL_LEN) { if (e.label) e.label.destroy(); if (e.icon) e.icon.destroy(); e.destroy(); } });
     music(this, 'S8');
+    this.hp = PLAYER.hp; this.updateHud();                       // every boss fight starts on full hearts
     this.boss = this.spawnBoss(LEVEL_LEN + ARENA_W - 160, true);
     this.boss.powering = true;
     this.banner(this.B.name, 1400);
@@ -1054,7 +1122,7 @@ class LevelScene extends Phaser.Scene {
         p.setVelocity(0, 0); p.x = g.x - Math.sign(g.x - p.x || 1) * 18;
         if (attackPressed || c.pressed('left') || c.pressed('right') || c.pressed('jump')) this.mash++;
         if (t > this.nextHugDmg) { this.nextHugDmg = t + 900; this.invulnUntil = 0; this.hurtPlayer(1, g); p.setVelocity(0, 0); }
-        if (this.mash >= 6) {
+        if (this.mash >= RULES.hugMash) {
           this.grabbedBy = null; g.stunUntil = t + 2500; this.invulnUntil = t + 800;
           p.setVelocity(-Math.sign(g.x - p.x || 1) * 350, -250);
           this.say(g, '!', 600);
@@ -1129,6 +1197,7 @@ class LevelScene extends Phaser.Scene {
     this.updatePets(t);
     this.tickEnemies(t);
 
+    this.checkChai();
     if (!this.arenaOn && p.x > LEVEL_LEN + 80) this.startBoss();
   }
 
@@ -1187,20 +1256,22 @@ class Pause extends Phaser.Scene {
 // =====================================================================
 class GameOver extends Phaser.Scene {
   constructor() { super('GameOver'); }
-  init(d) { this.level = d.level; }
+  init(d) { this.level = d.level; this.from = d.from || 'start'; }
   create() {
     this.sound.stopAll();
+    const where = { boss: 'the boss fight', chai: 'the chai stall', start: 'the start' }[this.from];
+    this.add.text(VW / 2, 320, `Retry starts from ${where}`, TXT(14, '#bbb')).setOrigin(0.5);
     this.cameras.main.setBackgroundColor('#140808');
     this.add.text(VW / 2, 190, TEXT.gameOver, TXT(34, '#ff6b6b')).setOrigin(0.5);
     if (TOUCH_ON) {
-      this.add.text(VW / 2 - 110, 270, '[ Retry ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.scene.start('Level', { level: this.level }));
+      this.add.text(VW / 2 - 110, 270, '[ Retry ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.scene.start('Level', { level: this.level, from: this.from }));
       this.add.text(VW / 2 + 110, 270, '[ Map ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.scene.start('Map'));
     } else this.add.text(VW / 2, 260, 'ENTER / A  retry   ·   ESC / B  map', TXT(18)).setOrigin(0.5);
     this.ctl = new Controls(this);
   }
   update() {
     const c = this.ctl; c.poll();
-    if (c.pressed('confirm')) this.scene.start('Level', { level: this.level });
+    if (c.pressed('confirm')) this.scene.start('Level', { level: this.level, from: this.from });
     else if (c.pressed('back')) this.scene.start('Map');
   }
 }

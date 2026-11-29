@@ -2,21 +2,23 @@
 //  GAME DATA: tweak numbers here, no engine code needed.
 // ============================================================
 
-window.PLAYER = { hp: 7, speed: 220, jump: 520, doubleJump: true, dashSpeed: 560, dashMs: 180, dashCd: 650 };
+window.PLAYER = { invulnMs: 1100, hp: 7, speed: 220, jump: 520, doubleJump: true, dashSpeed: 560, dashMs: 180, dashCd: 650 };
 
 // kind: melee | throw.  anim: how the attack looks (jab | combo | whip | smash).  hitDelay: ms from button to hit
 window.WEAPONS = {
   fists:  { name: 'Fists',         icon: 'W0', kind: 'melee', anim: 'jab',   dmg: 1, range: 36, cd: 350 },
-  gloves: { name: 'Boxing Gloves', icon: 'W1', kind: 'melee', anim: 'combo', dmg: 1, range: 40, cd: 170 },
-  belt:   { name: 'Belt',          icon: 'W2', kind: 'melee', anim: 'whip',  dmg: 1, range: 100, cd: 450, hitDelay: 90 },
-  sabal:  { name: 'Sabal',         icon: 'W3', kind: 'melee', anim: 'smash', dmg: 3, range: 56, cd: 750, knock: 420, hitDelay: 170 },
+  gloves: { name: 'Boxing Gloves', icon: 'W1', kind: 'melee', anim: 'combo', dmg: 1, range: 40, cd: 250 },
+  belt:   { name: 'Belt',          icon: 'W2', kind: 'melee', anim: 'whip',  dmg: 2, range: 100, cd: 550, hitDelay: 90 },
+  sabal:  { name: 'Sabal',         icon: 'W3', kind: 'melee', anim: 'smash', dmg: 3, range: 56, cd: 900, knock: 420, hitDelay: 170 },
   hammer: { name: 'Hammer',        icon: 'W6', kind: 'throw', dmg: 2 },
 };
 window.WEAPON_ORDER = ['fists', 'gloves', 'belt', 'sabal', 'hammer'];
 
 // Companions: not weapons. Once won they are always with Dhruv, can't be hurt or stolen.
 window.PETS = {
-  cat:    { name: 'Pet Cat',      icon: 'W4', dmg: 0.5, cd: 350, reach: 34, notice: 110, speed: 250 }, // walks, bites close enemies (fists speed)
+  // cat: walks; leaps on a regular enemy near Dhruv, holds + chews it for chewMs, then it's dead; rests restMs after.
+  //      Hunts monkeys first (from monkeyNotice px) and monkeys flee from it. Bosses / minis: just bites (dmg, fist speed).
+  cat:    { name: 'Pet Cat',      icon: 'W4', dmg: 0.5, cd: 350, reach: 34, notice: 110, speed: 250, chewMs: 2000, restMs: 5000, monkeyNotice: 320 },
   healer: { name: 'Fairy Healer', icon: 'W5', heal: 1, cd: 7000, perLevel: 3 },                       // heals when hurt, limited per level
 };
 window.itemInfo = id => WEAPONS[id] || PETS[id];
@@ -38,37 +40,37 @@ window.ENEMIES = {
 window.BOSSES = {
   yeti: {
     name: 'YETI', sprite: 'G1', ai: 'melee', speed: 90, range: 64, windup: 450, cd: 1200,
-    mini: { hp: 3, dmg: 1 }, boss: { hp: 14, dmg: 2 },        // 2nd boss
+    mini: { hp: 3, dmg: 1 }, boss: { hp: 40, dmg: 2 },        // 2nd boss
     prop: 'P1', powerText: '*eats chicken*',
     phase2: { speed: 150, windup: 260, special: 'slam', specialCd: 4000 },
   },
   choco: {
     name: 'CHOCO', sprite: 'G2', ai: 'melee', speed: 100, range: 105, windup: 420, cd: 1100,
-    mini: { hp: 2, dmg: 2 }, boss: { hp: 16, dmg: 2 },        // 3rd boss
+    mini: { hp: 2, dmg: 2 }, boss: { hp: 50, dmg: 2 },        // 3rd boss
     prop: 'P2', powerText: '*drinks beer*',
     phase2: { speed: 150, range: 140, windup: 280, cd: 800 },
   },
   bldc: {
     name: 'BLDC', sprite: 'G3', ai: 'melee', speed: 85, range: 70, windup: 550, cd: 1300,
-    mini: { hp: 2, dmg: 2 }, boss: { hp: 12, dmg: 2 },        // 1st boss
+    mini: { hp: 2, dmg: 2 }, boss: { hp: 30, dmg: 1 },        // 1st boss: teaches
     prop: 'P3', powerText: '*SABAL! come to me*',
-    phase2: { speed: 110, special: 'lightning', specialCd: 2500 },
+    phase2: { speed: 110, special: 'lightning', specialCd: 4000, warnMs: 900 },
   },
   meow: {
     name: 'MEOW', sprite: 'G4', ai: 'summon', speed: 90, minion: 'cat', maxMinions: 2, cd: 3000,
-    mini: { hp: 2, dmg: 2 }, boss: { hp: 18, dmg: 3 },
+    mini: { hp: 2, dmg: 2 }, boss: { hp: 55, dmg: 3 },        // 4th boss
     prop: 'P4', powerText: '*drinks White Monster, feeds the cat*',
     phase2: { speed: 170, onPhase2: 'mount', special: 'swarm', specialCd: 5000, maxMinions: 6 },
   },
   tharki: {
     name: 'THARKI', sprite: 'G5', ai: 'summon', speed: 90, minion: 'warrior', maxMinions: 1, cd: 4000,
-    mini: { hp: 1, dmg: 1 }, boss: { hp: 20, dmg: 3 },
+    mini: { hp: 1, dmg: 1 }, boss: { hp: 65, dmg: 2 },        // 5th boss
     prop: 'P5', powerText: '*swipes right. a lot.*',
-    phase2: { onPhase2: 'squad', special: 'squad', specialCd: 9000 },
+    phase2: { onPhase2: 'squad', special: 'squad', specialCd: 12000 },
   },
   tyagi: {
     name: 'TYAGI', sprite: 'G6', ai: 'throw', speed: 80, cd: 1800,
-    mini: { hp: 2, dmg: 1 }, boss: { hp: 24, dmg: 3 },
+    mini: { hp: 2, dmg: 1 }, boss: { hp: 80, dmg: 3 },        // 6th boss
     prop: 'P6', powerText: '*drinks beer*',
     phase2: { cd: 1100, special: 'slam', specialCd: 3500 },
   },
@@ -99,6 +101,11 @@ window.MAP_ROUTE = [
 // time for a given level) along the run, at least MIN_GAP apart; Bobbas only in the second half.
 window.LEVEL_ENEMIES = { mini: 3, monkey: 2, gayansh: 2, aunty: 3, bobba: 2 };
 window.ENEMY_MIN_GAP = 260;
+window.RULES = {
+  hugMash: 5,              // presses to escape Gayansh's hug
+  monkeyStealMs: 12000,    // time to kill the monkey before it escapes with your weapon
+  chaiAt: 0.5,             // chai stall checkpoint (refill + respawn) at this fraction of the level
+};
 
 window.TEXT = {
   title: 'DHRUVKAAT',                 // #T9

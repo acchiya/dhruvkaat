@@ -17,7 +17,10 @@ class Controls {
   }
   pad() { const g = this.scene.input.gamepad; return g && g.total ? g.pad1 || g.getPad(0) : null; }
   poll() {
-    const k = this.k, p = this.pad();
+    const p = this.pad(), JD = Phaser.Input.Keyboard.JustDown;
+    // a key counts as down if it's held now OR was tapped since the last poll (very quick taps aren't lost)
+    const k = {};
+    for (const n in this.k) k[n] = { isDown: this.k[n].isDown || JD(this.k[n]) };    // one snapshot per poll
     const B = i => !!(p && p.buttons[i] && p.buttons[i].pressed);
     const sx = p && p.axes.length ? p.axes[0].getValue() : 0, sy = p && p.axes.length > 1 ? p.axes[1].getValue() : 0;
     const T = window.TOUCH || {};                                    // mobile joystick + buttons (touch.js)
