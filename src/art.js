@@ -168,6 +168,26 @@ function makeFxTextures(scene) {
   t = scene.textures.createCanvas('fx_dot', 8, 8); c = t.getContext();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(4, 4, 4, 0, Math.PI * 2); c.fill(); t.refresh();
 
+  // heavy crescent for the sabal smash (from high behind to low in front)
+  t = scene.textures.createCanvas('fx_arc_heavy', 96, 96); c = t.getContext();
+  for (let i = 0; i < 3; i++) {
+    c.strokeStyle = ['rgba(255,236,200,0.95)', 'rgba(255,190,120,0.55)', 'rgba(255,140,80,0.25)'][i]; c.lineWidth = [7, 13, 20][i];
+    c.beginPath(); c.arc(30, 58, 40 - i * 2, -Math.PI * 0.62, Math.PI * 0.32); c.stroke();
+  }
+  t.refresh();
+  // impact star
+  t = scene.textures.createCanvas('fx_star', 32, 32); c = t.getContext();
+  c.fillStyle = '#fff6d8'; c.beginPath();
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? 5 : 15, a = i * Math.PI / 4; c.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r); }
+  c.closePath(); c.fill(); t.refresh();
+  // speed lines for jabs
+  t = scene.textures.createCanvas('fx_jab', 48, 20); c = t.getContext();
+  [[4, 3, 30], [0, 9, 44], [6, 15, 28]].forEach(([x, y, l]) => { const g2 = c.createLinearGradient(x, 0, x + l, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(255,255,255,0.9)'); c.fillStyle = g2; c.fillRect(x, y, l, 2); });
+  t.refresh();
+  // ground shockwave ring
+  t = scene.textures.createCanvas('fx_ring', 96, 24); c = t.getContext();
+  c.strokeStyle = 'rgba(255,220,170,0.9)'; c.lineWidth = 3; c.beginPath(); c.ellipse(48, 12, 44, 9, 0, 0, Math.PI * 2); c.stroke(); t.refresh();
+
   t = scene.textures.createCanvas('fx_glow', 32, 32); c = t.getContext();
   const gl = c.createRadialGradient(16, 16, 0, 16, 16, 16); gl.addColorStop(0, 'rgba(255,255,255,0.9)'); gl.addColorStop(0.25, 'rgba(255,255,255,0.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = gl; c.fillRect(0, 0, 32, 32); t.refresh();

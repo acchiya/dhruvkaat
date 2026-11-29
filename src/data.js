@@ -4,12 +4,12 @@
 
 window.PLAYER = { hp: 7, speed: 220, jump: 520, doubleJump: true, dashSpeed: 560, dashMs: 180, dashCd: 650 };
 
-// kind: melee | throw.  companion: cat | fairy (helper that follows Dhruv)
+// kind: melee | throw.  anim: how the attack looks (jab | combo | whip | smash).  hitDelay: ms from button to hit
 window.WEAPONS = {
-  fists:  { name: 'Fists',         icon: 'W0', kind: 'melee', dmg: 1, range: 36, cd: 350 },
-  gloves: { name: 'Boxing Gloves', icon: 'W1', kind: 'melee', dmg: 1, range: 40, cd: 170 },
-  belt:   { name: 'Belt',          icon: 'W2', kind: 'melee', dmg: 1, range: 100, cd: 450 },
-  sabal:  { name: 'Sabal',         icon: 'W3', kind: 'melee', dmg: 3, range: 56, cd: 750, knock: 420 },
+  fists:  { name: 'Fists',         icon: 'W0', kind: 'melee', anim: 'jab',   dmg: 1, range: 36, cd: 350 },
+  gloves: { name: 'Boxing Gloves', icon: 'W1', kind: 'melee', anim: 'combo', dmg: 1, range: 40, cd: 170 },
+  belt:   { name: 'Belt',          icon: 'W2', kind: 'melee', anim: 'whip',  dmg: 1, range: 100, cd: 450, hitDelay: 90 },
+  sabal:  { name: 'Sabal',         icon: 'W3', kind: 'melee', anim: 'smash', dmg: 3, range: 56, cd: 750, knock: 420, hitDelay: 170 },
   hammer: { name: 'Hammer',        icon: 'W6', kind: 'throw', dmg: 2 },
 };
 window.WEAPON_ORDER = ['fists', 'gloves', 'belt', 'sabal', 'hammer'];

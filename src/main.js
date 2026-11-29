@@ -527,25 +527,114 @@ class LevelScene extends Phaser.Scene {
     if (this.dead || this.grabbedBy || t < this.nextAttack || this.ducking) return;
     if (w.kind === 'throw') {
       if (this.hammerOut) return;
-      const h = this.hammerOut = this.physics.add.image(p.x + this.facing * 20, p.y - 6, w.icon).setDisplaySize(26, 26).setDepth(6);
-      h.body.setAllowGravity(false); h.setVelocityX(this.facing * 560); h.returnAt = t + 380; h.hit = new Set();
-      this.tweens.add({ targets: h, angle: 360 * this.facing, duration: 250, repeat: -1 });
-      sfx(this, 'S2');
+      this.nextAttack = t + 200;
+      this.pose(-10, 60, 1.04);                                   // wind up, then throw
+      this.time.delayedCall(60, () => {
+        if (this.dead) return;
+        const f = this.facing;
+        const h = this.hammerOut = this.physics.add.image(p.x + f * 20, p.y - 10, w.icon).setDisplaySize(26, 26).setDepth(6);
+        h.body.setAllowGravity(false); h.setVelocityX(f * 560); h.returnAt = this.gt + 380; h.hit = new Set(); h.nextTrail = 0;
+        this.tweens.add({ targets: h, angle: 360 * f, duration: 220, repeat: -1 });
+        this.pose(14, 120, 0.96);
+        sfx(this, 'S2');
+      });
       return;
     }
     this.nextAttack = t + w.cd;
     sfx(this, 'S2');
-    const reach = w.range + 22;
-    const rect = new Phaser.Geom.Rectangle(this.facing > 0 ? p.x : p.x - reach, p.y - 44, reach, 76);
-    const fx = this.add.image(p.x + this.facing * (reach / 2), p.y - 4, 'fx_slash').setDepth(7)
-      .setDisplaySize(Math.max(40, reach), 64).setFlipX(this.facing < 0);
-    this.tweens.add({ targets: fx, alpha: 0, duration: 140, onComplete: () => fx.destroy() });
-    const icon = this.add.image(p.x + this.facing * 26, p.y - 4, w.icon).setDisplaySize(22, 22).setDepth(7);
-    this.tweens.add({ targets: icon, x: p.x + this.facing * (reach - 8), alpha: 0, duration: 140, onComplete: () => icon.destroy() });
-    this.enemies.getChildren().slice().forEach(e => {
-      if (e.active && Phaser.Geom.Intersects.RectangleToRectangle(rect, e.getBounds()))
-        this.damageEnemy(e, w.dmg, this.facing * (w.knock || 200));
-    });
+    const f = this.facing, reach = w.range + 22;
+    const hit = (extraKnock = 1, lift = 0) => {
+      if (this.dead) return;
+      const rect = new Phaser.Geom.Rectangle(f > 0 ? p.x : p.x - reach, p.y - 44, reach, 76);
+      let any = false;
+      this.enemies.getChildren().slice().forEach(e => {
+        if (e.active && Phaser.Geom.Intersects.RectangleToRectangle(rect, e.getBounds())) {
+          any = true; this.impact(e.x - f * e.displayWidth * 0.3, Math.min(e.y, p.y - 4), w.anim === 'smash' ? 1.4 : 0.8);
+          this.damageEnemy(e, w.dmg, f * (w.knock || 200) * extraKnock);
+          if (lift && !e.isBoss && e.body) e.setVelocityY(-lift);
+        }
+      });
+      if (any && w.anim === 'smash') this.cameras.main.shake(90, 0.006);
+    };
+    ({ jab: () => this.animJab(w, f, reach), combo: () => this.animCombo(w, f, reach, hit),
+       whip: () => this.animWhip(w, f, reach), smash: () => this.animSmash(w, f, reach) })[w.anim || 'jab']();
+    if (w.anim === 'combo') return;                               // combo calls hit() itself (uppercut knocks up)
+    if (w.hitDelay) this.time.delayedCall(w.hitDelay, () => hit()); else hit();
+  }
+
+  // ---- attack animations (no attack frames for Dhruv yet: body lean/squash + weapon motion + effects)
+  pose(angle, ms, squash = 1, lunge = 0) {
+    const p = this.player, sy = p.scaleY;
+    this.tweens.killTweensOf(p, ['angle']);
+    p.angle = angle * this.facing;
+    this.tweens.add({ targets: p, angle: 0, duration: ms, ease: 'Quad.out' });
+    if (squash !== 1) this.tweens.add({ targets: p, scaleY: sy * squash, duration: ms / 2, yoyo: true, onComplete: () => p.setScale(p.scaleX, sy) });
+    if (lunge && Math.abs(p.body.velocity.x) < 60) p.x += lunge * this.facing;
+  }
+  impact(x, y, size = 1) {
+    const s = this.add.image(x, y, 'fx_star').setDepth(8).setScale(0.4 * size).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: s, scale: 1.1 * size, alpha: 0, angle: 45, duration: 160, onComplete: () => s.destroy() });
+  }
+  animJab(w, f, reach) {                                          // fists: quick alternating jabs
+    const p = this.player, high = (this.jabAlt = !this.jabAlt) ? -14 : -2;
+    this.pose(6, 110, 1, 3);
+    const fist = this.add.image(p.x + f * 10, p.y + high, w.icon).setDisplaySize(18, 18).setDepth(7).setFlipX(f < 0);
+    this.tweens.add({ targets: fist, x: p.x + f * (reach - 6), duration: 70, yoyo: true, ease: 'Quad.out', onComplete: () => fist.destroy() });
+    const sl = this.add.image(p.x + f * reach * 0.55, p.y + high, 'fx_jab').setDepth(7).setFlipX(f < 0).setAlpha(0.8);
+    this.tweens.add({ targets: sl, alpha: 0, x: sl.x + f * 10, duration: 120, onComplete: () => sl.destroy() });
+  }
+  animCombo(w, f, reach, hit) {                                   // gloves: jab, jab, UPPERCUT
+    const p = this.player;
+    this.combo = this.gt - (this.lastCombo || 0) < 500 ? (this.combo || 0) + 1 : 1; this.lastCombo = this.gt;
+    if (this.combo >= 3) {
+      this.combo = 0;
+      this.pose(-12, 160, 1.08);
+      const g = this.add.image(p.x + f * 16, p.y + 10, w.icon).setDisplaySize(24, 24).setDepth(7).setFlipX(f < 0);
+      this.tweens.add({ targets: g, x: p.x + f * (reach - 10), y: p.y - 34, angle: -40 * f, duration: 110, ease: 'Back.out', onComplete: () => this.tweens.add({ targets: g, alpha: 0, duration: 80, onComplete: () => g.destroy() }) });
+      const arc = this.add.image(p.x + f * reach * 0.6, p.y - 16, 'fx_slash').setDisplaySize(44, 60).setAngle(-70 * f).setFlipX(f < 0).setTint(0xff9a8a).setDepth(7);
+      this.tweens.add({ targets: arc, alpha: 0, duration: 170, onComplete: () => arc.destroy() });
+      hit(1.6, 330);
+    } else {
+      const high = this.combo === 1 ? -12 : -2;
+      this.pose(5, 90, 1, 2);
+      const g = this.add.image(p.x + f * 12, p.y + high, w.icon).setDisplaySize(22, 22).setDepth(7).setFlipX(f < 0);
+      this.tweens.add({ targets: g, x: p.x + f * (reach - 4), duration: 55, yoyo: true, onComplete: () => g.destroy() });
+      const sl = this.add.image(p.x + f * reach * 0.6, p.y + high, 'fx_jab').setDepth(7).setFlipX(f < 0).setTint(0xffb0a0);
+      this.tweens.add({ targets: sl, alpha: 0, duration: 100, onComplete: () => sl.destroy() });
+      hit();
+    }
+  }
+  animWhip(w, f, reach) {                                         // belt: over the head, then cracks out to full reach
+    const p = this.player, g = this.add.graphics().setDepth(7), st = { u: 0 };
+    this.pose(-8, 160);
+    this.tweens.add({ targets: st, u: 1, duration: 150, ease: 'Quad.in', onUpdate: () => {
+      g.clear();
+      const hx = p.x + f * 8, hy = p.y - 16, u = st.u;
+      const tx = hx + f * reach * u, ty = hy + 12 - 40 * Math.sin(u * Math.PI) * (1 - u * 0.6);
+      const cx = hx + f * reach * 0.4 * u - f * 30 * (1 - u), cy = hy - 46 * (1 - u * 0.7);
+      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(hx, hy), new Phaser.Math.Vector2(cx, cy), new Phaser.Math.Vector2(tx, ty));
+      g.lineStyle(4, 0x2b1d15, 1); curve.draw(g); g.lineStyle(2, 0x8a5a34, 1); curve.draw(g);
+      g.fillStyle(0xd2aa50, 1); g.fillRect(hx - 3, hy - 3, 6, 6);                 // buckle in the hand
+    }, onComplete: () => {
+      const tx = p.x + f * (reach + 8), ty = p.y - 4;
+      this.impact(tx, ty, 0.7);                                  // the crack
+      const sl = this.add.image(p.x + f * reach * 0.5, ty, 'fx_slash').setDisplaySize(reach, 26).setFlipX(f < 0).setAlpha(0.5).setTint(0xffd9a0).setDepth(7);
+      this.tweens.add({ targets: [sl, g], alpha: 0, duration: 140, onComplete: () => { sl.destroy(); g.destroy(); } });
+    } });
+  }
+  animSmash(w, f, reach) {                                        // sabal: lift behind, slam down in front
+    const p = this.player, bar = this.add.image(p.x - f * 10, p.y - 30, w.icon).setDisplaySize(40, 40).setDepth(7).setFlipX(f < 0);
+    bar.angle = -60 * f;
+    this.pose(-14, 170, 1.05);
+    this.tweens.add({ targets: bar, angle: 95 * f, x: p.x + f * (reach - 18), y: p.y + 2, duration: 170, ease: 'Cubic.in', onComplete: () => {
+      const gy = this.topAt(p.x + f * (reach - 12)) ?? p.y + 30;
+      const arc = this.add.image(p.x + f * reach * 0.45, p.y - 12, 'fx_arc_heavy').setDisplaySize(reach + 30, 84).setFlipX(f < 0).setDepth(7);
+      const ring = this.add.image(p.x + f * (reach - 12), gy - 2, 'fx_ring').setDepth(7).setScale(0.3, 0.5);
+      this.tweens.add({ targets: ring, scaleX: 1.2, scaleY: 1, alpha: 0, duration: 260, onComplete: () => ring.destroy() });
+      this.tweens.add({ targets: [arc, bar], alpha: 0, duration: 160, onComplete: () => { arc.destroy(); bar.destroy(); } });
+      this.dust(p.x + f * (reach - 12), gy);
+      this.pose(10, 140, 0.9);
+    } });
   }
 
   hurtPlayer(dmg, src) {
@@ -1048,10 +1137,15 @@ class LevelScene extends Phaser.Scene {
   updateHammer(t) {
     const h = this.hammerOut; if (!h) return;
     const p = this.player;
+    if (t > h.nextTrail) {                                        // spinning after-images
+      h.nextTrail = t + 35;
+      const g = this.add.image(h.x, h.y, h.texture.key).setDisplaySize(26, 26).setAngle(h.angle).setAlpha(0.45).setTint(0xffd9a0).setDepth(5);
+      this.tweens.add({ targets: g, alpha: 0, duration: 160, onComplete: () => g.destroy() });
+    }
     if (t > h.returnAt) {
       if (!h.returning) { h.returning = true; h.hit.clear(); }
       this.physics.moveToObject(h, p, 620);
-      if (Phaser.Math.Distance.Between(h.x, h.y, p.x, p.y) < 26) { h.destroy(); this.hammerOut = null; return; }
+      if (Phaser.Math.Distance.Between(h.x, h.y, p.x, p.y) < 26) { this.impact(p.x + this.facing * 10, p.y - 8, 0.5); this.pose(-5, 80); h.destroy(); this.hammerOut = null; return; }
     }
     this.enemies.getChildren().slice().forEach(e => {
       if (e.active && !h.hit.has(e) && Phaser.Geom.Intersects.RectangleToRectangle(h.getBounds(), e.getBounds())) {
