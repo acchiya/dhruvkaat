@@ -27,7 +27,7 @@ Gamepad: press any button once after plugging in. Unplugging it mid-level pauses
 
 Weapons: Fists, Boxing Gloves, Belt, Sabal, Hammer. The Pet Cat and Fairy Healer are companions: once won they're always with you. The cat pounces on regular enemies near Dhruv, holds and chews them for 2s (they die), rests 5s, and hunts monkeys first; the fairy heals 1 heart when you're hurt (7s cooldown, 3 per level).
 
-Each level has a checkpoint flag halfway: it refills your hearts once and becomes your respawn point. Boss fights start on full hearts, and dying in one restarts the boss.
+Each level has a checkpoint flag halfway: it refills your hearts once. Boss fights start on full hearts. If Dhruv dies ("Dhruv ka kaat gaya"), you go back to the campus map with that level selected, and replay it from the start.
 
 Falling into a pit costs 1 heart and puts you back on the last safe ground.
 
