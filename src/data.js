@@ -29,9 +29,18 @@ window.ENEMIES = {
   monkey:  { name: 'Monkey',  sprite: 'N2', w: 40, h: 34, hp: 2, contact: 1, ai: 'monkey', speed: 170 },
   gayansh: { name: 'Gayansh', sprite: 'N3', w: 40, h: 60, hp: 3, contact: 0, ai: 'gayansh', speed: 60 },
   aunty:   { name: 'Aunty',   sprite: 'N4', w: 46, h: 68, hp: 1, invulnerable: true, contact: 1, ai: 'aunty' },
-  cat:     { name: 'Cat',     sprite: 'M1', w: 32, h: 24, hp: 1, contact: 1, ai: 'chaser', speed: 150 },
+  cat:     { name: 'Cat',     sprite: 'M1', w: 32, h: 24, hp: 1, contact: 1, ai: 'cat', speed: 150 },
   warrior: { name: 'Warrior', sprite: 'M3', w: 46, h: 66, hp: 1, contact: 1, ai: 'melee', dmg: 1, speed: 110, range: 50, windup: 350, cd: 1100 },
   fairy:   { name: 'Fairy',   sprite: 'M4', w: 40, h: 47, hp: 1, ai: 'fairy', fly: true },
+};
+
+// Meow's 4 kinds of cat, each attacks differently. A swarm brings kinds that aren't out yet first.
+// sprite: M1_<kind>.png if you draw one, otherwise M1 tinted.  All numbers in px, px/s or ms.
+window.CAT_KINDS = {
+  pounce:  { name: 'Pouncer',   tint: 0xffb070, speed: 150, leapRange: 140, cd: 1400 },              // runs in, leaps at you
+  spit:    { name: 'Spitter',   tint: 0x9fe08a, speed: 110, keep: 220, cd: 2000 },                    // keeps away, spits hairballs
+  scratch: { name: 'Scratcher', tint: 0xb8b8d8, speed: 130, range: 90, windup: 420, lunge: 430, cd: 1500 }, // crouch, then claw lunge
+  yowl:    { name: 'Yowler',    tint: 0xe8a0e8, speed: 90, keep: 280, cd: 3000, wave: 270 },          // yowls a ground wave: jump it
 };
 
 // Bosses. `mini` = stats when met inside the level, `boss` = phase-1 stats in the arena.
@@ -60,7 +69,7 @@ window.BOSSES = {
     name: 'MEOW', sprite: 'G4', ai: 'summon', speed: 90, minion: 'cat', maxMinions: 2, cd: 3000,
     mini: { hp: 2, dmg: 2 }, boss: { hp: 55, dmg: 3 },        // 4th boss
     prop: 'P4', powerText: '*drinks White Monster, feeds the cat*',
-    phase2: { speed: 170, onPhase2: 'mount', special: 'swarm', specialCd: 5000, maxMinions: 6 },
+    phase2: { speed: 170, onPhase2: 'mount', special: 'swarm', specialCd: 5000, maxMinions: 4 },
   },
   tharki: {
     name: 'THARKI', sprite: 'G5', ai: 'summon', speed: 90, minion: 'warrior', maxMinions: 1, cd: 4000,
@@ -114,5 +123,5 @@ window.TEXT = {
   aunty: ['#T31 Aunty line 1', '#T32 Aunty line 2', '#T33 Aunty line 3'],
   bobba: 'Bobba sent you back!',
   hug: '*HUG*',
-  gameOver: 'Dhruv fainted',          // #T11
+  gameOver: 'Dhruv ka kaat gaya',     // #T11
 };

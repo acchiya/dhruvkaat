@@ -726,12 +726,21 @@ class LevelScene extends Phaser.Scene {
   spawnEnemy(type, x, opts = {}) {
     const d = { ...ENEMIES[type], ...opts };
     if (type === 'warrior' && !opts.sprite) d.sprite = (this.altWoman = !this.altWoman) ? 'M3' : 'M6';   // Tharki's two different women
+    if (type === 'cat') {
+      d.kind = opts.kind || Phaser.Math.RND.pick(Object.keys(CAT_KINDS));
+      if (this.registry.get('loaded').has('M1_' + d.kind)) d.sprite = 'M1_' + d.kind;
+    }
     if (!d.fly && !this.arenaOn) x = this.standX(x, this.placing ? 6 : 0);
     const gy = this.groundY(x);
     const e = this.enemies.create(x, d.fly ? gy - 120 : gy - d.h / 2 - 2, d.sprite);
     e.setDisplaySize(d.w, d.h); e.def = d; e.type = type;
     e.hp = e.maxHp = d.hp; e.state = 'idle'; e.until = 0; e.nextAttack = 0; e.stunUntil = 0; e.minions = [];
     e.facing = -1; e.baseX = x;
+    if (type === 'cat') {
+      e.kind = d.kind; e.nextAttack = this.gt + 600 + Math.random() * 600;
+      if (d.sprite === 'M1') { e.setTint(CAT_KINDS[e.kind].tint); e.baseTint = CAT_KINDS[e.kind].tint;
+        e.label = this.add.text(x, e.y - 22, CAT_KINDS[e.kind].name, TXT(9, '#ffd27a')).setOrigin(0.5).setDepth(8); }
+    }
     if (this.anims.exists('anim_' + d.sprite)) e.play({ key: 'anim_' + d.sprite, startFrame: Math.floor(Math.random() * 2) });
     if (d.fly) e.body.setAllowGravity(false);
     if (d.ai === 'aunty') {                       // hides underground until Dhruv comes close
@@ -759,7 +768,7 @@ class LevelScene extends Phaser.Scene {
     if (e.def.invulnerable || e.powering) { this.say(e, 'clink', 400, '#aaa'); return; }
     e.hp -= dmg; sfx(this, 'S3');
     e.setTintFill(0xffffff);
-    this.time.delayedCall(70, () => { if (e.active) { e.clearTint(); if (e.phase === 2) e.setTint(0xff9999); } });
+    this.time.delayedCall(70, () => { if (e.active) { e.clearTint(); if (e.phase === 2) e.setTint(0xff9999); if (e.baseTint) e.setTint(e.baseTint); } });
     if (!e.isBoss && knock && e.type !== 'monkey') { e.setVelocityX(knock); e.stunUntil = this.gt + 180; }
     if (e.isBoss) this.updateBossBar();
     if (e.riding) this.mountAnim(e, 'hurt', true, 220);
@@ -892,8 +901,10 @@ class LevelScene extends Phaser.Scene {
     if (e.riding) this.mountAnim(e, 'roar', true, 700);
     e.minions = e.minions.filter(m => m.active);
     n = Math.min(n, (e.def.maxMinions || 6) - e.minions.length);
+    const out = e.minions.filter(m => m.type === 'cat').map(m => m.kind);
+    const kinds = Phaser.Utils.Array.Shuffle(Object.keys(CAT_KINDS).filter(k => !out.includes(k))).concat(Phaser.Utils.Array.Shuffle(Object.keys(CAT_KINDS)));
     for (let i = 0; i < n; i++) {
-      const c = this.spawnEnemy('cat', Phaser.Math.Clamp(e.x + (i % 2 ? 1 : -1) * (40 + i * 30), this.arenaLeft() + 20, this.arenaRight() - 20));
+      const c = this.spawnEnemy('cat', Phaser.Math.Clamp(e.x + (i % 2 ? 1 : -1) * (40 + i * 30), this.arenaLeft() + 20, this.arenaRight() - 20), { kind: kinds[i] });
       e.minions.push(c);
     }
   }
@@ -1010,7 +1021,8 @@ class LevelScene extends Phaser.Scene {
         if (e.x < this.arenaLeft() + 40 || e.x > this.arenaRight() - 40) e.setVelocityX(Math.sign(dx) * d.speed);
         if (dist < 600 && t > e.nextAttack && e.minions.length < (d.maxMinions || 2)) {
           e.nextAttack = t + d.cd;
-          e.minions.push(this.spawnEnemy(d.minion, e.x + Math.sign(dx) * 40));
+          const out = e.minions.filter(m => m.type === 'cat').map(m => m.kind), free = Object.keys(CAT_KINDS).filter(k => !out.includes(k));
+          e.minions.push(this.spawnEnemy(d.minion, e.x + Math.sign(dx) * 40, d.minion === 'cat' && free.length ? { kind: Phaser.Math.RND.pick(free) } : {}));
         }
         break;
       }
@@ -1021,6 +1033,7 @@ class LevelScene extends Phaser.Scene {
         break;
       }
       case 'chaser': e.setVelocityX(Math.sign(dx) * d.speed); break;
+      case 'cat': this.updateCat(e, t, dx, dist); break;
       case 'fairy': {
         const o = e.owner;
         if (!o || !o.active) { e.setVelocity(0, 0); break; }
@@ -1263,6 +1276,52 @@ class LevelScene extends Phaser.Scene {
 
     this.checkCheckpoint();
     if (!this.arenaOn && p.x > LEVEL_LEN + 80) this.startBoss();
+  }
+
+  // ---- Meow's cats: four ways to attack
+  updateCat(e, t, dx, dist) {
+    const k = CAT_KINDS[e.kind], dir = Math.sign(dx) || 1, ground = e.body.blocked.down;
+    const keepAway = keep => { e.setVelocityX(dist < keep - 40 ? -dir * k.speed : dist > keep + 60 ? dir * k.speed : 0); };
+    const flash = on => { if (on) e.setTint(0xff7a3a); else if (e.baseTint) e.setTint(e.baseTint); else e.clearTint(); };
+    e.facing = dir;
+    if (e.kind === 'pounce') {
+      if (e.state === 'pounce') { if (ground && t > e.until) e.state = 'idle'; return; }
+      if (ground && dist < k.leapRange && t > e.nextAttack) {                    // leap at Dhruv
+        e.nextAttack = t + k.cd; e.state = 'pounce'; e.until = t + 200;
+        e.setVelocity(dir * Math.min(320, dist * 2.2), -430); this.say(e, '!', 400, '#ffb070');
+      } else e.setVelocityX(dir * k.speed);
+    } else if (e.kind === 'spit') {
+      keepAway(k.keep);
+      if (dist < 460 && t > e.nextAttack) {                                     // hairball in an arc
+        e.nextAttack = t + k.cd;
+        const p = this.player, T = 0.75, g = this.physics.world.gravity.y;
+        const h = this.physics.add.image(e.x, e.y - 8, 'fx_dot').setTint(0x7a5a3a).setScale(1.3).setDepth(6);
+        this.enemyShots.add(h); h.body.setAllowGravity(true); h.dmg = 1;
+        h.setVelocity((p.x - e.x) / T, (p.y - (e.y - 8)) / T - 0.5 * g * T);
+        this.time.delayedCall(2200, () => h.active && h.destroy());
+        this.say(e, 'hck', 400, '#9fe08a');
+      }
+    } else if (e.kind === 'scratch') {
+      if (e.state === 'windup') { e.setVelocityX(0); if (t > e.until) { e.state = 'lunge'; e.until = t + 230; flash(false); e.setVelocityX(e.facing0 * k.lunge);
+          const fx = this.add.image(e.x + e.facing0 * 30, e.y, 'fx_slash').setTint(0xff6060).setDisplaySize(50, 34).setFlipX(e.facing0 < 0).setDepth(7);
+          this.tweens.add({ targets: fx, alpha: 0, x: fx.x + e.facing0 * 40, duration: 220, onComplete: () => fx.destroy() }); }
+        return; }
+      if (e.state === 'lunge') { e.setVelocityX(e.facing0 * k.lunge); if (t > e.until) { e.state = 'recover'; e.until = t + 500; } return; }
+      if (e.state === 'recover') { e.setVelocityX(0); if (t > e.until) e.state = 'idle'; return; }
+      if (dist < k.range + 60 && t > e.nextAttack && ground) {                  // crouch (flash), then lunge
+        e.nextAttack = t + k.cd; e.state = 'windup'; e.until = t + k.windup; e.facing0 = dir; flash(true);
+      } else e.setVelocityX(dir * k.speed);
+    } else if (e.kind === 'yowl') {
+      keepAway(k.keep);
+      if (dist < 520 && t > e.nextAttack && ground) {                          // sound wave along the ground
+        e.nextAttack = t + k.cd; this.say(e, 'MRAOWW!', 700, '#e8a0e8');
+        const w = this.enemyShots.create(e.x + dir * 16, this.groundY(e.x) - 12, 'fx_wave');
+        w.dmg = 1; w.wave = true; w.setTint(0xe8a0e8); w.setVelocityX(dir * k.wave);
+        this.time.delayedCall(2600, () => w.active && w.destroy());
+        const ring = this.add.image(e.x, e.y, 'fx_ring').setTint(0xe8a0e8).setScale(0.3).setDepth(6);
+        this.tweens.add({ targets: ring, scale: 1.2, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+      }
+    }
   }
 
   tickEnemies(t) { this.enemies.getChildren().slice().forEach(e => e.active && this.updateEnemy(e, t)); }
