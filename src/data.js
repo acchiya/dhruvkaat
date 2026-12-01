@@ -69,6 +69,7 @@ window.BOSSES = {
   },
   meow: {
     name: 'MEOW', sprite: 'G4', ai: 'summon', speed: 90, minion: 'cat', maxMinions: 2, cd: 3000,
+    catBreakMs: 4000,                                  // after you kill ALL his cats, no new cats for this long
     mini: { hp: 2, dmg: 2 }, boss: { hp: 55, dmg: 3 },        // 4th boss
     prop: 'P4', powerText: '*drinks White Monster, feeds the cat*',
     phase2: { speed: 170, onPhase2: 'mount', special: 'swarm', specialCd: 5000, maxMinions: 4 },

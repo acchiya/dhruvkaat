@@ -759,7 +759,7 @@ class LevelScene extends Phaser.Scene {
     const B = this.B, s = isBoss ? B.boss : B.mini;
     const big = isBoss ? 1 : 0.62;
     const e = this.spawnEnemy('warrior', x, {
-      name: B.name, sprite: B.sprite, standable: B.standable, w: 96 * big, h: 128 * big, ai: B.ai, speed: B.speed, range: B.range,
+      name: B.name, sprite: B.sprite, standable: B.standable, catBreakMs: B.catBreakMs, w: 96 * big, h: 128 * big, ai: B.ai, speed: B.speed, range: B.range,
       windup: B.windup, cd: B.cd, minion: B.minion, maxMinions: B.maxMinions, dmg: s.dmg, hp: s.hp, contact: 1,
     });
     e.isBoss = isBoss; e.phase = 1;
@@ -952,9 +952,18 @@ class LevelScene extends Phaser.Scene {
     if (this.anims.exists(anim)) { if (force || !m.anims.currentAnim || m.anims.currentAnim.key !== anim) m.play(anim); }
     else { m.anims.stop(); if (m.texture.key !== 'M2_' + key) m.setTexture('M2_' + key); }
   }
+  // all cats dead -> a short break before new ones (Meow)
+  catBreak(e, t) {
+    if (!e.def.catBreakMs) return false;
+    const cats = e.minions.filter(m => m.active && m.type === 'cat').length;
+    if (cats > 0) { e.hadCats = true; e.breakUntil = 0; return false; }
+    if (e.hadCats && !e.breakUntil) e.breakUntil = t + e.def.catBreakMs;
+    return t < (e.breakUntil || 0);
+  }
   swarm(e, n) {
-    if (e.riding) this.mountAnim(e, 'roar', true, 700);
     e.minions = e.minions.filter(m => m.active);
+    if (this.catBreak(e, this.gt)) return;
+    if (e.riding) this.mountAnim(e, 'roar', true, 700);
     n = Math.min(n, (e.def.maxMinions || 6) - e.minions.length);
     const out = e.minions.filter(m => m.type === 'cat').map(m => m.kind);
     const kinds = Phaser.Utils.Array.Shuffle(Object.keys(CAT_KINDS).filter(k => !out.includes(k))).concat(Phaser.Utils.Array.Shuffle(Object.keys(CAT_KINDS)));
@@ -1074,11 +1083,12 @@ class LevelScene extends Phaser.Scene {
       }
       case 'summon': {
         e.minions = e.minions.filter(m => m.active);
+        const onBreak = this.catBreak(e, t);
         if (dist < 200) e.setVelocityX(-Math.sign(dx) * d.speed);
         else if (dist > 330 && dist < 600) e.setVelocityX(Math.sign(dx) * d.speed * (e.riding ? MOUNT.walkSpeed : 1));   // riding: waddles in
         else e.setVelocityX(0);
         if (e.x < this.arenaLeft() + 40 || e.x > this.arenaRight() - 40) e.setVelocityX(Math.sign(dx) * d.speed);
-        if (dist < 600 && t > e.nextAttack && e.minions.length < (d.maxMinions || 2)) {
+        if (dist < 600 && t > e.nextAttack && !onBreak && e.minions.length < (d.maxMinions || 2)) {
           e.nextAttack = t + d.cd;
           const out = e.minions.filter(m => m.type === 'cat').map(m => m.kind), free = Object.keys(CAT_KINDS).filter(k => !out.includes(k));
           e.minions.push(this.spawnEnemy(d.minion, e.x + Math.sign(dx) * 40, d.minion === 'cat' && free.length ? { kind: Phaser.Math.RND.pick(free) } : {}));
