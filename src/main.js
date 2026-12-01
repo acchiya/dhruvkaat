@@ -784,6 +784,7 @@ class LevelScene extends Phaser.Scene {
     if (e.crack) e.crack.destroy();
     if (e.carrying) { if (e.icon) e.icon.destroy(); this.owned.push(e.carrying); this.owned.sort((a, b) => WEAPON_ORDER.indexOf(a) - WEAPON_ORDER.indexOf(b)); this.banner(`Got your ${WEAPONS[e.carrying].name} back!`); this.updateHud(); }
     if (e.label) e.label.destroy();
+    [e.sabal, e.sabalPending].forEach(sb => sb && sb.active && this.tweens.add({ targets: sb, alpha: 0, y: sb.y + 30, duration: 500, onComplete: () => sb.destroy() }));
     if (e.mount && e.riding) {                                     // the cat flops over, then fades
       const m = e.mount; m.busyUntil = Infinity; e.riding = false;
       if (this.anims.exists('anim_M2_defeat')) m.play('anim_M2_defeat'); else m.setTexture('M2_defeat');
@@ -838,8 +839,9 @@ class LevelScene extends Phaser.Scene {
   powerUp(e) {
     const B = this.B;
     e.powering = true; e.setVelocity(0, 0); sfx(this, 'S6');
-    const prop = this.add.image(e.x, e.y - e.displayHeight / 2 - 30, B.prop).setDisplaySize(40, 40).setDepth(9);
+    const prop = this.add.image(e.x, e.y - e.displayHeight / 2 - 30, B.prop).setDisplaySize(40, 40).setDepth(9).setVisible(!B.powerFx);
     this.tweens.add({ targets: prop, y: prop.y - 10, yoyo: true, repeat: 5, duration: 180 });
+    if (B.powerFx === 'sabalDrop') this.sabalDrop(e);
     this.say(e, B.powerText, 2200, '#ffd27a');
     this.banner(`${B.name} is powering up!`, 1800);
     const fancyMount = B.phase2.onPhase2 === 'mount' && this.registry.get('loaded').has('M2_idle');
@@ -850,7 +852,7 @@ class LevelScene extends Phaser.Scene {
       if (this.anims.exists('anim_M2_grow')) e.mount.play('anim_M2_grow');
       this.time.addEvent({ delay: 70, repeat: 28, callback: () => this.sparkle(e.mount, 2) });
     }
-    this.time.delayedCall(2200, () => {
+    this.time.delayedCall(B.powerMs || 2200, () => {
       prop.destroy();
       if (!e.active) return;
       this.cameras.main.shake(300, 0.01);
@@ -869,6 +871,54 @@ class LevelScene extends Phaser.Scene {
       }
       if (B.phase2.onPhase2 === 'squad') this.squad(e);
     });
+  }
+
+  // ---- BLDC's big sabal (W3 art: grip bottom-left, tip top-right; origin on the grip so it swings from the hand)
+  // point(theta): bar points at screen angle theta (deg, 0 = right, 90 = down, -90 = up)
+  sabalSprite(x, y) { const s = this.add.image(x, y, 'W3').setOrigin(0.16, 0.87).setDisplaySize(120, 120).setDepth(6); s.point = th => s.setAngle(th + 45); return s; }
+  sabalDrop(e) {
+    const dir = Math.sign((LEVEL_LEN + ARENA_W / 2) - e.x) || -1, sx = e.x + dir * 130, gy = this.groundY(sx);
+    const sb = this.sabalSprite(sx, -140); sb.point(90);                         // point first, falling
+    const glint = this.add.image(sx, gy - 60, 'fx_glow').setTint(0xa8d8ff).setScale(0.5).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD).setDepth(5);
+    this.tweens.add({ targets: glint, alpha: 0.8, scale: 3, duration: 450 });   // light where it will land
+    this.tweens.add({ targets: sb, y: gy - 105, duration: 480, ease: 'Quad.in', delay: 250, onComplete: () => {
+      glint.destroy();
+      this.cameras.main.shake(260, 0.012); this.cameras.main.flash(120, 200, 230, 255); sfx(this, 'S6');
+      this.dust(sx, gy); this.dust(sx + 10, gy);
+      const ring = this.add.image(sx, gy - 2, 'fx_ring').setTint(0xcfe8ff).setDepth(6).setScale(0.3, 0.5);
+      this.tweens.add({ targets: ring, scaleX: 1.6, scaleY: 1.1, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+      // BLDC walks over and pulls it out
+      const to = sx - dir * 34;
+      this.tweens.add({ targets: e, x: to, duration: 750, delay: 300, onUpdate: () => e.body && e.body.reset(e.x, e.y), onComplete: () => {
+        if (!e.active) { sb.destroy(); return; }
+        this.say(e, '*yank*', 500, '#cfe8ff'); this.dust(sx, gy);
+        this.tweens.add({ targets: sb, x: e.x + dir * 14, y: e.y - 14, angle: -90 + 45, duration: 260, ease: 'Back.out', onComplete: () => {
+          this.tweens.add({ targets: sb, y: sb.y - 18, duration: 300, yoyo: true });          // raise it overhead
+          const g = this.add.image(e.x, e.y - 60, 'fx_glow').setTint(0xa8d8ff).setScale(1).setAlpha(0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(7);
+          this.tweens.add({ targets: g, scale: 7, alpha: 0, duration: 500, onComplete: () => g.destroy() });
+          e.sabal = sb;
+        } });
+      } });
+    } });
+    e.sabalPending = sb;
+  }
+  // held on the shoulder; raised higher while winding up; swung down in front on the strike
+  updateSabal(e) {
+    const sb = e.sabal; if (!sb || sb.swinging) return;
+    const p = this.player, dir = e.state === 'windup' ? e.facing : (Math.sign(p.x - e.x) || e.facing || -1);
+    sb.setPosition(e.x + dir * 16, e.y - e.displayHeight * 0.12);
+    sb.point(dir < 0 ? (e.state === 'windup' ? -35 : -65) : (e.state === 'windup' ? -145 : -115));   // bar up and back over the shoulder
+  }
+  sabalSwing(e, reach) {
+    const sb = e.sabal, f = e.facing; sb.swinging = true;
+    const from = f < 0 ? -35 : -145, to = f < 0 ? -200 : 20, st = { th: from };
+    this.tweens.add({ targets: st, th: to, duration: 150, ease: 'Cubic.in', onUpdate: () => sb.point(st.th), onComplete: () => {
+      const ix = e.x + f * Math.min(reach, 105), gy = this.groundY(ix);
+      this.cameras.main.shake(140, 0.009); this.dust(ix, gy); this.impact(ix, gy - 10, 1.4);
+      const ring = this.add.image(ix, gy - 2, 'fx_ring').setTint(0xcfe8ff).setDepth(6).setScale(0.3, 0.5);
+      this.tweens.add({ targets: ring, scaleX: 1.3, scaleY: 1, alpha: 0, duration: 300, onComplete: () => ring.destroy() });
+      this.time.delayedCall(260, () => { sb.swinging = false; });
+    } });
   }
 
   // Meow climbs onto the grown cat: his sprite sits on the saddle, his body still stands on the ground
@@ -958,6 +1008,7 @@ class LevelScene extends Phaser.Scene {
   updateEnemy(e, t) {
     const p = this.player, d = e.def, dx = p.x - e.x, dist = Math.abs(dx);
     if (e.label) e.label.setPosition(e.x, e.y - e.displayHeight / 2 - 12);
+    if (e.sabal) this.updateSabal(e);
     if (e.mount && e.riding) {                                     // the cat walks under Meow, saddle under him
       const m = e.mount, vx = e.body.velocity.x;
       e.mDir = Math.abs(vx) > 5 ? Math.sign(vx) : Math.sign(p.x - e.x) || e.mDir;   // standing: face Dhruv
@@ -1001,9 +1052,12 @@ class LevelScene extends Phaser.Scene {
         if (e.state === 'windup') {
           if (t > e.until) {
             if (dist <= d.range + 20 && Math.sign(dx) === e.facing && Math.abs(p.y - e.y) < 80) this.hurtPlayer(d.dmg, e);
-            const fx = this.add.image(e.x + e.facing * d.range / 2, e.y, 'fx_slash').setTint(0xff6060).setFlipX(e.facing < 0)
-              .setDisplaySize(Math.max(40, d.range), 70).setDepth(7);
-            this.tweens.add({ targets: fx, alpha: 0, duration: 160, onComplete: () => fx.destroy() });
+            if (e.sabal) this.sabalSwing(e, d.range);
+            else {
+              const fx = this.add.image(e.x + e.facing * d.range / 2, e.y, 'fx_slash').setTint(0xff6060).setFlipX(e.facing < 0)
+                .setDisplaySize(Math.max(40, d.range), 70).setDepth(7);
+              this.tweens.add({ targets: fx, alpha: 0, duration: 160, onComplete: () => fx.destroy() });
+            }
             e.clearTint(); if (e.phase === 2) e.setTint(0xff9999);
             e.state = 'recover'; e.until = t + 450;
           }

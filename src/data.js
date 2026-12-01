@@ -64,7 +64,8 @@ window.BOSSES = {
     name: 'BLDC', sprite: 'G3', standable: true, ai: 'melee', speed: 85, range: 70, windup: 550, cd: 1300,
     mini: { hp: 2, dmg: 2 }, boss: { hp: 30, dmg: 1 },        // 1st boss: teaches
     prop: 'P3', powerText: '*SABAL! come to me*',
-    phase2: { speed: 110, special: 'lightning', specialCd: 4000, warnMs: 900 },
+    powerFx: 'sabalDrop', powerMs: 3400,          // sabal falls from the sky, he pulls it out of the ground, powers up
+    phase2: { speed: 110, range: 115, windup: 600, special: 'lightning', specialCd: 4000, warnMs: 900 },   // swings the big sabal
   },
   meow: {
     name: 'MEOW', sprite: 'G4', ai: 'summon', speed: 90, minion: 'cat', maxMinions: 2, cd: 3000,
