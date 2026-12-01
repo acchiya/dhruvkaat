@@ -23,7 +23,7 @@ Then open http://localhost:8000 (from inside this folder).
 
 Gamepad: press any button once after plugging in. Unplugging it mid-level pauses the game.
 
-**Phone / tablet:** touch controls appear automatically on touch screens. Hold the phone sideways. Drag anywhere on the left half to move (stick down = duck, down + JUMP = drop off a ledge). Right side: JUMP, HIT, DASH, ⇄ switch weapon. Top centre: ⛶ full screen, II pause. Menus: tap, or JUMP = select and DASH = back.
+**Phone / tablet:** touch controls appear automatically on touch screens. Hold the phone sideways. Roblox-style thumbstick: put your left thumb anywhere on the left half and the stick jumps there; push a little to walk, all the way to run; drag past the ring and it follows your thumb (stick down = duck, down + JUMP = drop off a ledge). Right side: big ↑ JUMP, HIT (shows your weapon), » DASH, ⇄ switch weapon. Top centre: ⛶ full screen, II pause. Menus: tap, or JUMP = select and DASH = back.
 
 Weapons: Fists, Boxing Gloves, Belt, Sabal, Hammer. The Pet Cat and Fairy Healer are companions: once won they're always with you. The cat pounces on regular enemies near Dhruv, holds and chews them for 2s (they die), rests 5s, and hunts monkeys first; the fairy heals 1 heart when you're hurt (7s cooldown, 3 per level).
 

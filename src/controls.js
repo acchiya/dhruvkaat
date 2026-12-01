@@ -26,8 +26,8 @@ class Controls {
     const T = window.TOUCH || {};                                    // mobile joystick + buttons (touch.js)
     this.prev = this.cur;
     this.cur = {
-      left: k.LEFT.isDown || k.A.isDown || B(PAD.LEFT) || sx < -0.4 || !!T.left,
-      right: k.RIGHT.isDown || k.D.isDown || B(PAD.RIGHT) || sx > 0.4 || !!T.right,
+      left: k.LEFT.isDown || k.A.isDown || B(PAD.LEFT) || sx < -0.2 || !!T.left,
+      right: k.RIGHT.isDown || k.D.isDown || B(PAD.RIGHT) || sx > 0.2 || !!T.right,
       up: k.UP.isDown || k.W.isDown || B(PAD.UP) || sy < -0.6 || !!T.up,
       down: k.DOWN.isDown || k.S.isDown || B(PAD.DOWN) || sy > 0.6 || !!T.down,
       jump: k.UP.isDown || k.W.isDown || k.SPACE.isDown || B(PAD.A) || !!T.jump,
@@ -40,7 +40,12 @@ class Controls {
       back: k.ESC.isDown || B(PAD.B) || !!T.dash,
     };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'].forEach((n, i) => { this.cur['slot' + i] = k[n].isDown; });
+    // how hard you're pushing sideways: keys / d-pad = full, thumbstick or gamepad stick = analog
+    const digital = k.LEFT.isDown || k.A.isDown || k.RIGHT.isDown || k.D.isDown || B(PAD.LEFT) || B(PAD.RIGHT);
+    this.moveAmt = digital ? 1 : T.ax ? Math.abs(T.ax) : Math.abs(sx) > 0.2 ? Math.abs(sx) : 0;
   }
+  // movement speed multiplier: a small push walks (35%), a full push runs (100%)
+  speed() { return 0.35 + 0.65 * Math.min(1, Math.max(0, ((this.moveAmt || 0) - 0.18) / 0.62)); }
   // Forget presses already in progress (after pausing / changing scene)
   sync() { this.poll(); this.prev = { ...this.cur }; }
   held(a) { return !!this.cur[a]; }

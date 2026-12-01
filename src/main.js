@@ -1143,8 +1143,8 @@ class LevelScene extends Phaser.Scene {
     // move
     if (t < this.knockUntil || t < this.dashUntil) { /* keep velocity */ }
     else if (this.ducking) p.setVelocityX(0);
-    else if (left) { p.setVelocityX(-PLAYER.speed + this.pullX); this.facing = -1; }
-    else if (right) { p.setVelocityX(PLAYER.speed + this.pullX); this.facing = 1; }
+    else if (left) { p.setVelocityX(-PLAYER.speed * c.speed() + this.pullX); this.facing = -1; }
+    else if (right) { p.setVelocityX(PLAYER.speed * c.speed() + this.pullX); this.facing = 1; }
     else p.setVelocityX(this.pullX);
     this.pullX = 0;
 
@@ -1187,9 +1187,10 @@ class LevelScene extends Phaser.Scene {
 
     // animation
     if (this.anims.exists('idle')) {
+      p.anims.timeScale = 1;
       if (this.ducking && this.anims.exists('duck')) p.anims.play('duck', true);
       else if (!onGround) p.anims.play(p.body.velocity.y < 0 ? 'jumpUp' : 'fall', true);
-      else if (Math.abs(p.body.velocity.x) > 10) p.anims.play('run', true);
+      else if (Math.abs(p.body.velocity.x) > 10) { p.anims.play('run', true); p.anims.timeScale = Math.max(0.5, Math.abs(p.body.velocity.x) / PLAYER.speed); }
       else p.anims.play('idle', true);
     }
 
