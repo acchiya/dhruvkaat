@@ -299,6 +299,98 @@ def hammer(size):
     return p.finish()
 
 
+# ---------------------------------------------------------------- Boss power-up props (40x40)
+def chicken():                       # P1: roast drumstick (Yeti)
+    p = Pen(40, 40)
+    p.line([(9, 31), (17, 23)], 3.4, (236, 228, 210)); p.ell(4, 29, 10, 35, (236, 228, 210)); p.ell(7, 32, 13, 38, (236, 228, 210))
+    p.ell(13, 6, 35, 28, (150, 74, 30)); p.ell(14, 7, 32, 24, (196, 108, 44)); p.ell(17, 9, 26, 15, (232, 160, 80))
+    for x, y in ((22, 18), (27, 13), (19, 21)): p.ell(x, y, x + 2, y + 2, (120, 56, 24))
+    return p.finish_soft()
+
+def beer_bottle():                   # P2: beer bottle (Choco)
+    p = Pen(40, 40); glass, glassL = (104, 58, 22), (170, 104, 46)
+    p.rect(17, 3, 23, 6, (200, 170, 70)); p.rect(18, 6, 22, 13, glass)
+    p.poly([(18, 13), (22, 13), (27, 19), (13, 19)], glass); p.rect(13, 19, 27, 38, glass)
+    p.rect(14, 22, 16, 36, glassL)
+    p.rect(13, 24, 27, 32, (226, 214, 180)); p.rect(15, 26, 25, 30, (176, 40, 40))   # plain label
+    return p.finish_soft()
+
+def sabal_summon():                  # P3: the sabal flying back to BLDC, crackling
+    p = Pen(40, 40); iron, ironL = (96, 100, 112), (190, 196, 206)
+    p.ell(6, 6, 34, 34, (150, 215, 255, 50))
+    for a in range(0, 360, 45):
+        r0, r1 = 10, 18; ax = math.radians(a)
+        p.line([(20 + r0 * math.cos(ax), 20 + r0 * math.sin(ax)), (20 + (r0 + r1) / 2 * math.cos(ax + .3), 20 + (r0 + r1) / 2 * math.sin(ax + .3)),
+                (20 + r1 * math.cos(ax), 20 + r1 * math.sin(ax))], 1, (200, 236, 255))
+    p.line([(8, 33), (31, 8)], 3.6, iron); p.line([(9, 31), (30, 9)], 1, ironL)
+    p.poly([(29, 5), (35, 3), (34, 10)], (60, 62, 72)); p.line([(10, 29), (14, 25)], 4.2, (120, 70, 50))
+    return p.finish_soft()
+
+def energy_can():                    # P4: plain white energy-drink can (no brand)
+    p = Pen(40, 40)
+    p.ell(11, 4, 29, 9, (176, 180, 188)); p.rect(11, 6, 29, 35, (236, 238, 240)); p.ell(11, 32, 29, 38, (200, 204, 210))
+    p.rect(11, 6, 14, 35, (255, 255, 255)); p.rect(25, 6, 29, 35, (196, 200, 208))
+    for x0 in (15, 19, 23):          # lightning stripes
+        p.poly([(x0 + 2, 10), (x0 - 1, 20), (x0 + 1, 20), (x0 - 2, 31), (x0 + 3, 18), (x0 + 1, 18), (x0 + 4, 10)], (150, 156, 170))
+    p.ell(17, 4.5, 23, 7.5, (130, 134, 142))
+    return p.finish_soft()
+
+def swipe_phone():                   # P5: phone on a swipe-dating screen (no brand)
+    p = Pen(40, 40)
+    p.rect(10, 2, 30, 38, (30, 30, 36)); p.rect(12, 5, 28, 33, (250, 236, 240))
+    p.rect(13, 7, 27, 25, (236, 120, 140)); p.ell(16, 9, 24, 17, (250, 200, 180)); p.ell(14, 16, 26, 26, (120, 80, 170))  # profile card
+    p.ell(13, 27, 19, 33, (220, 220, 226)); p.line([(14.5, 28.5), (17.5, 31.5)], 1, (200, 60, 60)); p.line([(17.5, 28.5), (14.5, 31.5)], 1, (200, 60, 60))
+    p.ell(21, 27, 27, 33, (255, 90, 120)); p.ell(22.3, 28.6, 24.3, 30.6, (255, 255, 255)); p.ell(23.7, 28.6, 25.7, 30.6, (255, 255, 255))
+    p.poly([(22.4, 30), (25.6, 30), (24, 32)], (255, 255, 255))
+    p.rect(18, 35, 22, 36.5, (80, 80, 90))
+    return p.finish_soft()
+
+def beer_mug():                      # P6: frothy beer mug (Tyagi)
+    p = Pen(40, 40); beer, glass = (220, 160, 40), (240, 236, 220)
+    p.d.arc([24 * S, 14 * S, 36 * S, 30 * S], -90, 90, fill=glass + (255,), width=3 * S)
+    p.rect(8, 12, 28, 37, glass); p.rect(10, 15, 26, 35, beer); p.rect(11, 16, 13, 34, (246, 196, 80))
+    for x, y, r in ((9, 9, 5), (15, 7, 6), (22, 8, 5), (27, 11, 3.5)): p.ell(x - r, y - r, x + r, y + r, (250, 248, 240))
+    for x, y in ((18, 24), (21, 29), (16, 31)): p.ell(x, y, x + 1.6, y + 1.6, (255, 230, 150))
+    return p.finish_soft()
+
+
+# ---------------------------------------------------------------- Title logo (F1, 400x100)
+def title_logo():
+    from PIL import ImageFont, ImageFilter
+    W, H, K = 400, 100, 2
+    big = Image.new('RGBA', (W * K, H * K), (0, 0, 0, 0))
+    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 50 * K)
+    text = 'DHRUVKAAT'
+    d = ImageDraw.Draw(big)
+    bx = d.textbbox((0, 0), text, font=font); tw, th = bx[2] - bx[0], bx[3] - bx[1]
+    x0, y0 = (W * K - tw) // 2 - bx[0], (H * K - th) // 2 - bx[1] - 12 * K
+    mask = Image.new('L', big.size, 0); ImageDraw.Draw(mask).text((x0, y0), text, font=font, fill=255)
+    # gold gradient fill
+    grad = Image.new('RGBA', big.size)
+    gp = grad.load()
+    for y in range(big.size[1]):
+        t = min(1, max(0, (y - y0) / th))
+        c = (int(255 - 40 * t), int(226 - 110 * t), int(130 - 90 * t), 255)
+        for x in range(big.size[0]): gp[x, y] = c
+    # outline + drop shadow
+    thick = mask.filter(ImageFilter.MaxFilter(9))
+    shadow = Image.new('RGBA', big.size, (0, 0, 0, 0)); shadow.paste((10, 6, 14, 200), (6 * K, 6 * K), thick)
+    out = Image.new('RGBA', big.size, (0, 0, 0, 0))
+    out.alpha_composite(shadow)
+    out.paste((24, 14, 22, 255), (0, 0), thick)
+    out.paste(grad, (0, 0), mask)
+    # highlight band on the top of the letters
+    hl = mask.copy(); ImageDraw.Draw(hl).rectangle([0, y0 + th * 0.42, big.size[0], big.size[1]], fill=0)
+    out.paste((255, 246, 210, 255), (0, -2 * K), hl.point(lambda v: v // 3))
+    # a sabal under the name
+    dd = ImageDraw.Draw(out); yb = y0 + bx[1] + th + 16 * K
+    dd.line([(70 * K, yb), (330 * K, yb - 8 * K)], fill=(24, 14, 22, 255), width=9 * K)
+    dd.line([(70 * K, yb), (330 * K, yb - 8 * K)], fill=(150, 156, 170, 255), width=5 * K)
+    dd.line([(70 * K, yb), (110 * K, yb - 1.2 * K)], fill=(120, 70, 50, 255), width=7 * K)
+    dd.polygon([(330 * K, yb - 13 * K), (346 * K, yb - 9 * K), (330 * K, yb - 3 * K)], fill=(96, 100, 112, 255))
+    return out.resize((W, H), Image.LANCZOS)
+
+
 if __name__ == '__main__':
     sheet([monkey(i) for i in range(4)], 'N2.png')
     sheet([aunty(i) for i in range(2)], 'N4.png')
@@ -308,4 +400,7 @@ if __name__ == '__main__':
     sheet([fairy(i, (150, 245, 225)) for i in range(4)], 'W5.png')       # same fairy once she's yours: teal glow
     fists().save(OUT + 'W0.png'); gloves().save(OUT + 'W1.png'); belt().save(OUT + 'W2.png')
     sabal().save(OUT + 'W3.png'); hammer(32).save(OUT + 'W6.png'); hammer(24).save(OUT + 'M5.png')
+    for code, fn in (('P1', chicken), ('P2', beer_bottle), ('P3', sabal_summon), ('P4', energy_can), ('P5', swipe_phone), ('P6', beer_mug)):
+        fn().save(OUT + code + '.png')
+    title_logo().save(OUT + 'F1.png')
     print('sprites written')

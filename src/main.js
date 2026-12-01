@@ -75,8 +75,8 @@ class Title extends Phaser.Scene {
   create() {
     this.add.image(0, 0, 'L1').setOrigin(0).setDisplaySize(VW, VH);
     this.add.image(0, 0, 'fx_vignette').setOrigin(0).setDisplaySize(VW, VH);
-    this.add.image(VW / 2, 120, 'F1').setDisplaySize(400, 100);
-    this.add.text(VW / 2, 200, TEXT.title, TXT(36, '#ffd27a')).setOrigin(0.5);
+    if (this.registry.get('loaded').has('F1')) this.add.image(VW / 2, 150, 'F1').setDisplaySize(400, 100);   // logo replaces the text title
+    else { this.add.image(VW / 2, 120, 'F1').setDisplaySize(400, 100); this.add.text(VW / 2, 200, TEXT.title, TXT(36, '#ffd27a')).setOrigin(0.5); }
     const go = this.add.text(VW / 2, 270, TOUCH_ON ? 'Tap to start' : 'Press ENTER  /  A', TXT(20)).setOrigin(0.5);
     this.input.once('pointerup', () => { if (TOUCH_ON) this.scene.start('Map'); });
     this.tweens.add({ targets: go, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
