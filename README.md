@@ -44,6 +44,7 @@ Progress (cleared levels, weapons) is saved in the browser.
 - `src/controls.js`: keyboard + gamepad input
 - `src/touch.js`: mobile joystick + buttons
 - `src/main.js`: game engine (map, level, combat, bosses)
+- `sprite-preview.html`: preview a sprite (frames, animation, both directions) before putting it in the game
 - `ASSETS.md`: checklist of everything to provide
 - `art-src/`: source images and scripts that build sprites
 

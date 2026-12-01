@@ -37,7 +37,7 @@ class Boot extends Phaser.Scene {
   preload() {
     this.load.on('loaderror', () => { });
     IMAGES.forEach(a => {
-      const url = `assets/images/${a.code}.${a.ext || 'png'}`;
+      const url = `assets/images/${a.code}.${a.ext || 'png'}?v=${Date.now()}`;   // always the newest file
       if (a.sheet) this.load.spritesheet(a.code, url, a.sheet); else this.load.image(a.code, url);
     });
     AUDIO.forEach(a => {
@@ -61,6 +61,12 @@ class Boot extends Phaser.Scene {
       this.anims.create({ key: 'fall', frames: [{ key: k, frame: 9 }] });
       if (this.textures.get(k).frameTotal > 11) this.anims.create({ key: 'duck', frames: [{ key: k, frame: 10 }] });
     }
+    // strips: cut a hand-drawn PNG of any resolution into frames (frame shape = w:h from the manifest)
+    IMAGES.filter(a => a.strip && this.registry.get('loaded').has(a.code)).forEach(a => {
+      const tex = this.textures.get(a.code), src = tex.getSourceImage();
+      const fh = src.height, fw = Math.round(fh * a.w / a.h), n = Math.max(1, Math.round(src.width / fw));
+      if (n > 1) { for (let i = 0; i < n; i++) tex.add(i, 0, i * fw, 0, Math.min(fw, src.width - i * fw), fh); tex.firstFrame = 0; }
+    });
     IMAGES.filter(a => a.anim && this.textures.get(a.code).frameTotal > 2).forEach(a =>
       this.anims.create({ key: 'anim_' + a.code, frames: this.anims.generateFrameNumbers(a.code), frameRate: a.anim, repeat: -1 }));
     this.registry.set('save', loadSave());
@@ -489,6 +495,7 @@ class LevelScene extends Phaser.Scene {
     this.cat = this.fairy = null;
     if (this.pets.includes('cat')) {
       const c = this.cat = this.physics.add.sprite(p.x - 40, p.y, 'W4').setDisplaySize(28, 28).setDepth(6);
+      if (this.anims.exists('anim_W4')) c.play('anim_W4');
       c.nextBite = 0; c.setMaxVelocity(400, 900);
       this.physics.add.collider(c, this.solids);
       this.physics.add.collider(c, this.ledges, null, (o, z) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= z.body.top + 4);
@@ -556,7 +563,8 @@ class LevelScene extends Phaser.Scene {
         if ((dir < 0 && c.body.blocked.left) || (dir > 0 && c.body.blocked.right)) c.setVelocityY(-520);
         else if (this.topAt(c.x + dir * 18) === null) c.setVelocityY(-560);
       }
-      if (!this.registry.get('placeholders').has('W4') && vx) c.setFlipX(vx < 0);
+      if (!this.registry.get('placeholders').has('W4') && vx) c.setFlipX(vx > 0);           // art faces left, like every enemy
+      if (c.anims.currentAnim) vx || !ground ? c.anims.resume() : c.anims.pause();
     }
     this.updateFairy(t);
   }
@@ -825,7 +833,8 @@ class LevelScene extends Phaser.Scene {
       e.body.reset(e.x, this.groundY(e.x) - e.displayHeight / 2 - 2); // grow upward, not into the floor
       e.nextSpecial = this.gt + 1500;
       if (B.phase2.onPhase2 === 'mount') {
-        e.mount = this.add.image(e.x, this.groundY(e.x) - 40, 'M2').setDisplaySize(128, 80).setDepth(4);
+        e.mount = this.add.sprite(e.x, this.groundY(e.x) - 40, 'M2').setDisplaySize(128, 80).setDepth(4);
+        if (this.anims.exists('anim_M2')) e.mount.play('anim_M2');
         this.swarm(e, 4);
       }
       if (B.phase2.onPhase2 === 'squad') this.squad(e);

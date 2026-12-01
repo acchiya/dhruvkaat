@@ -1,7 +1,8 @@
 // ============================================================
 //  ASSET MANIFEST: every personalizable thing has a #CODE.
 //  Drop a file at assets/images/<CODE>.png (or the listed ext) and it
-//  (sheet: horizontal strip of frames; anim: frames per second it loops at)
+//  (sheet: horizontal strip of fixed-size frames; anim: frames per second it loops at)
+//  (strip: any size you like; frames side by side, each frame w:h shaped; frame count is detected)
 //
 //  replaces the placeholder automatically. Missing files show a labeled box.
 //  Full checklist: ASSETS.md
@@ -17,7 +18,7 @@ window.IMAGES = [
   img('W1', 'Boxing Gloves', 32, 32, '#c0392b'),
   img('W2', 'Belt', 32, 32, '#6e4b2a'),
   img('W3', 'Sabal', 32, 32, '#7f8c8d'),
-  img('W4', 'Pet Cat', 32, 32, '#f0b27a'),
+  img('W4', 'Pet Cat', 32, 32, '#f0b27a', { strip: true, anim: 10 }),
   img('W5', 'Fairy Healer', 48, 56, '#a3e4d7', { sheet: { frameWidth: 48, frameHeight: 56 }, anim: 8 }),
   img('W6', 'Hammer', 32, 32, '#95a5a6'),
 
@@ -38,8 +39,8 @@ window.IMAGES = [
   img('P6', 'Beer (Tyagi)', 40, 40, '#f4d03f'),
 
   // M: Minions & projectiles
-  img('M1', 'Cat', 32, 24, '#a569bd'),
-  img('M2', 'Giant cat mount', 128, 80, '#6c3483'),
+  img('M1', 'Cat', 32, 24, '#a569bd', { strip: true, anim: 12 }),
+  img('M2', 'Giant cat mount', 128, 80, '#6c3483', { strip: true, anim: 8 }),
   img('M3', 'Sword woman (Tharki)', 46, 66, '#cb4335', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
   img('M6', 'Sword woman 2 (Tharki)', 46, 66, '#8e44ad', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
   img('M4', 'Fairy (Tharki)', 48, 56, '#f5b7b1', { sheet: { frameWidth: 48, frameHeight: 56 }, anim: 8 }),

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite Preview</title>
+<style>
+  :root { --bg: #15131c; --panel: #221f2c; --text: #e8e4f0; --muted: #a09cb0; --accent: #ffd27a; --line: #3a3548; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f3f1f6; --panel: #ffffff; --text: #1c1a22; --muted: #5d5970; --accent: #9a6400; --line: #d8d4e0; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p { color: var(--muted); margin: 0 0 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  select, button, input[type=range] { font: inherit; } select, button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  label { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .drop { margin-top: 12px; border: 2px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); }
+  .drop.on { border-color: var(--accent); color: var(--accent); }
+  .stage { margin-top: 16px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+  .card h2 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  canvas { image-rendering: pixelated; display: block; max-width: 100%; }
+  .info { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); margin-top: 10px; white-space: pre-wrap; }
+  .warn { color: #ff8a7a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sprite preview</h1>
+  <p>Shows a sprite the way the game will: cut into frames, animated, facing both ways, at game size and enlarged. Pick a code to load <code>assets/images/&lt;CODE&gt;.png</code>, or drop a PNG from your computer (it stays on your computer).</p>
+  <div class="bar">
+    <label>Code <select id="code"></select></label>
+    <button id="reload">Reload file</button>
+    <label><input type="checkbox" id="flip"> Facing right (walking right)</label>
+    <label>Speed <input type="range" id="fps" min="1" max="24" value="10"> <span id="fpsv">10</span> fps</label>
+  </div>
+  <div class="drop" id="drop">Drop a PNG here to preview it as the selected code</div>
+  <div class="stage">
+    <div class="card"><h2>In game (actual size on a level background, then 2×)</h2><canvas id="game" width="480" height="150"></canvas></div>
+    <div class="card"><h2>Enlarged 6× (one frame at a time)</h2><canvas id="big" width="800" height="500"></canvas></div>
+    <div class="card"><h2>All frames</h2><canvas id="frames" width="900" height="140"></canvas></div>
+  </div>
+  <div class="info" id="info"></div>
+</main>
+<script>
+// code: [width, height] of ONE frame as the game shows it (same as src/assets.js)
+const SIZES = { M1: [32, 24, 'Cat (Meow minion), faces left'], M2: [128, 80, 'Giant cat mount, faces left'], W4: [32, 32, 'Pet Cat, faces left'],
+  N1: [40, 60, 'Bobba'], N2: [40, 34, 'Monkey'], N3: [40, 60, 'Gayansh'], N4: [46, 68, 'Aunty'], M3: [46, 66, 'Sword woman'], M6: [46, 66, 'Sword woman 2'],
+  M4: [48, 56, 'Fairy (Tharki)'], W5: [48, 56, 'Fairy Healer'], G1: [96, 128, 'YETI'], G2: [96, 128, 'CHOCO'], G3: [96, 128, 'BLDC'], G4: [96, 128, 'MEOW'],
+  G5: [96, 128, 'THARKI'], G6: [96, 128, 'TYAGI'] };
+const $ = id => document.getElementById(id);
+Object.entries(SIZES).forEach(([c, [w, h, n]]) => $('code').add(new Option(`${c}  ${n}  (${w}×${h})`, c)));
+let img = null, frames = 1, fw = 0, fh = 0, t0 = performance.now();
+
+function load(src) {
+  const i = new Image();
+  i.onload = () => { img = i; slice(); };
+  i.onerror = () => { img = null; $('info').innerHTML = `<span class="warn">No file at assets/images/${$('code').value}.png yet.</span>`; };
+  i.src = src;
+}
+function slice() {
+  const [w, h] = SIZES[$('code').value];
+  fh = img.height; fw = Math.round(fh * w / h); frames = Math.max(1, Math.round(img.width / fw));
+  const scale = fh / h, exact = Math.abs(img.width - frames * fw) <= 1;
+  $('info').innerHTML = `File ${img.width}×${img.height}px → ${frames} frame(s) of ${fw}×${fh} (${scale.toFixed(2)}× the game size ${w}×${h}).` +
+    (exact ? '' : `\n<span class="warn">Width isn't a whole number of ${fw}px frames: make every frame exactly ${w}:${h} shaped.</span>`) +
+    (Number.isInteger(scale) ? '' : `\n<span class="warn">Tip: draw at exactly 1×, 2×, 3× or 4× (${w}×${h}, ${w * 2}×${h * 2}, ...) so pixels stay crisp.</span>`);
+}
+function drawFrame(ctx, f, x, y, w, h, flip) {
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  if (flip) { ctx.translate(x + w, y); ctx.scale(-1, 1); x = 0; y = 0; }
+  ctx.drawImage(img, f * fw, 0, fw, fh, x, y, w, h); ctx.restore();
+}
+function tick(now) {
+  requestAnimationFrame(tick);
+  const fps = +$('fps').value; $('fpsv').textContent = fps;
+  const g = $('game').getContext('2d'), b = $('big').getContext('2d'), a = $('frames').getContext('2d');
+  // fake night level
+  const grd = g.createLinearGradient(0, 0, 0, 150); grd.addColorStop(0, '#151a33'); grd.addColorStop(1, '#4b3b63');
+  g.fillStyle = grd; g.fillRect(0, 0, 480, 150); g.fillStyle = '#5b5c63'; g.fillRect(0, 120, 480, 6); g.fillStyle = '#2b2b31'; g.fillRect(0, 126, 480, 24);
+  b.fillStyle = '#2a2638'; b.fillRect(0, 0, 800, 500); a.clearRect(0, 0, 900, 140);
+  if (!img) return;
+  const [w, h] = SIZES[$('code').value], f = Math.floor((now - t0) / 1000 * fps) % frames, flip = $('flip').checked;
+  drawFrame(g, f, 60, 120 - h, w, h, flip);
+  drawFrame(g, f, 200, 120 - h * 2, w * 2, h * 2, flip);
+  const s = Math.min(6, 480 / h, 760 / w), bh = Math.ceil(h * s + 40);
+  if ($('big').height !== bh) { $('big').height = bh; return; }
+  drawFrame(b, f, 20, 20, w * s, h * s, flip);
+  b.strokeStyle = '#ff6b6b55'; b.strokeRect(20, 20, w * s, h * s);
+  const fs = Math.min(4, 120 / h); for (let i = 0; i < frames; i++) { drawFrame(a, i, 10 + i * (w * fs + 10), 10, w * fs, h * fs, false); if (i === f) { a.strokeStyle = '#ffd27a'; a.strokeRect(10 + i * (w * fs + 10), 10, w * fs, h * fs); } }
+}
+$('code').onchange = $('reload').onclick = () => load(`assets/images/${$('code').value}.png?v=${Date.now()}`);
+const dz = $('drop');
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); };
+dz.ondragleave = () => dz.classList.remove('on');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); const file = e.dataTransfer.files[0]; if (file) load(URL.createObjectURL(file)); };
+load(`assets/images/${$('code').value}.png?v=${Date.now()}`);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
