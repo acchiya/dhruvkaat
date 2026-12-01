@@ -201,7 +201,7 @@ class LevelScene extends Phaser.Scene {
     this.weapon = this.owned[this.owned.length - 1];
     // The scene object is reused between runs: reset everything that belongs to one run
     this.arenaOn = false; this.bobbaUsed = false; this.boss = null; this.bossBar = null; this.teleportTo = undefined;
-    this.hammerOut = null; this.usedX = []; this.spots = null; this.wasGround = false; this.cpDone = false;
+    this.hammerOut = null; this.usedX = []; this.spots = null; this.wasGround = false; this.cpDone = false; this.standingOn = null;
     this.events.off('resume');
     music(this, 'S7');
 
@@ -759,7 +759,7 @@ class LevelScene extends Phaser.Scene {
     const B = this.B, s = isBoss ? B.boss : B.mini;
     const big = isBoss ? 1 : 0.62;
     const e = this.spawnEnemy('warrior', x, {
-      name: B.name, sprite: B.sprite, w: 96 * big, h: 128 * big, ai: B.ai, speed: B.speed, range: B.range,
+      name: B.name, sprite: B.sprite, standable: B.standable, w: 96 * big, h: 128 * big, ai: B.ai, speed: B.speed, range: B.range,
       windup: B.windup, cd: B.cd, minion: B.minion, maxMinions: B.maxMinions, dmg: s.dmg, hp: s.hp, contact: 1,
     });
     e.isBoss = isBoss; e.phase = 1;
@@ -798,6 +798,7 @@ class LevelScene extends Phaser.Scene {
 
   touchEnemy(e) {
     if (!e.active || this.dead || e.heldBy) return;
+    if (e.def.standable && (this.standingOn === e || this.player.body.bottom <= e.body.top + 16)) return;   // on its head: no touch damage
     const ai = e.def.ai;
     if (ai === 'bobba') return this.bobbaTouch();
     if (ai === 'gayansh') return this.grab(e);
@@ -1185,7 +1186,19 @@ class LevelScene extends Phaser.Scene {
 
     const left = c.held('left'), right = c.held('right');
     const attackPressed = c.pressed('attack');
-    let onGround = p.body.blocked.down || p.body.touching.down;
+    // standing on a standable boss's head: snap onto it and ride along
+    const pb = p.body;
+    if (this.standingOn) {
+      const e = this.standingOn, eb = e.body;
+      if (!e.active || !eb || pb.right < eb.left + 4 || pb.left > eb.right - 4 || pb.velocity.y < -50) this.standingOn = null;
+      else { p.x += e.x - (e.lastX ?? e.x); p.y += eb.top - pb.bottom; p.body.y += eb.top - pb.bottom; if (pb.velocity.y > eb.velocity.y) p.setVelocityY(Math.min(0, eb.velocity.y)); }
+    } else if (pb.velocity.y >= 0) {
+      const e = this.enemies.getChildren().find(e => e.active && e.def.standable && e.body && pb.right > e.body.left + 4 && pb.left < e.body.right - 4 &&
+        pb.bottom >= e.body.top - 4 && pb.bottom <= e.body.top + 14);
+      if (e) { this.standingOn = e; p.y += e.body.top - pb.bottom; p.body.y += e.body.top - pb.bottom; p.setVelocityY(0); }
+    }
+    this.enemies.getChildren().forEach(e => { e.lastX = e.x; });
+    let onGround = p.body.blocked.down || p.body.touching.down || !!this.standingOn;
     // stick to the ground when walking down a slope instead of hopping off every step
     if (!onGround && this.wasGround && this.jumps === 0 && p.body.velocity.y >= 0 && t > this.knockUntil) {
       const s = this.topAt(p.x), d = s === null ? 99 : s - p.body.bottom;
@@ -1231,7 +1244,7 @@ class LevelScene extends Phaser.Scene {
 
     // wall contact (blocked, or a terrain face within a few px): wall jump works even without
     // holding toward the wall; holding toward it also slides slowly down
-    const pb = p.body, wl = pb.blocked.left || this.wallAt(pb.left - 4), wr = pb.blocked.right || this.wallAt(pb.right + 4);
+    const wl = pb.blocked.left || this.wallAt(pb.left - 4), wr = pb.blocked.right || this.wallAt(pb.right + 4);
     if (!onGround && (wl || wr)) {
       this.wallDir = wr ? 1 : -1; this.wallUntil = t + 170;
       if (((wr && right) || (wl && left)) && pb.velocity.y > 90) {

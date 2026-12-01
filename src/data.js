@@ -43,12 +43,13 @@ window.CAT_KINDS = {
   yowl:    { name: 'Yowler',    tint: 0xe8a0e8, speed: 90, keep: 280, cd: 3000, wave: 270 },          // yowls a ground wave: jump it
 };
 
+// standable: Dhruv can land on its head and stand there (no touch damage, carried along)
 // Bosses. `mini` = stats when met inside the level, `boss` = phase-1 stats in the arena.
 // The boss fight opens with the power-up animation; `phase2` = powered-up behaviour for the whole fight
 // (mini versions in the level are never powered up).
 window.BOSSES = {
   yeti: {
-    name: 'YETI', sprite: 'G1', ai: 'melee', speed: 90, range: 64, windup: 450, cd: 1200,
+    name: 'YETI', sprite: 'G1', standable: true, ai: 'melee', speed: 90, range: 64, windup: 450, cd: 1200,
     mini: { hp: 3, dmg: 1 }, boss: { hp: 40, dmg: 2 },        // 2nd boss
     prop: 'P1', powerText: '*eats chicken*',
     phase2: { speed: 150, windup: 260, special: 'slam', specialCd: 4000 },
@@ -60,7 +61,7 @@ window.BOSSES = {
     phase2: { speed: 150, range: 140, windup: 280, cd: 800 },
   },
   bldc: {
-    name: 'BLDC', sprite: 'G3', ai: 'melee', speed: 85, range: 70, windup: 550, cd: 1300,
+    name: 'BLDC', sprite: 'G3', standable: true, ai: 'melee', speed: 85, range: 70, windup: 550, cd: 1300,
     mini: { hp: 2, dmg: 2 }, boss: { hp: 30, dmg: 1 },        // 1st boss: teaches
     prop: 'P3', powerText: '*SABAL! come to me*',
     phase2: { speed: 110, special: 'lightning', specialCd: 4000, warnMs: 900 },
