@@ -40,7 +40,14 @@ window.IMAGES = [
 
   // M: Minions & projectiles
   img('M1', 'Cat', 32, 24, '#a569bd', { strip: true, anim: 12 }),
-  img('M2', 'Giant cat mount', 128, 80, '#6c3483', { strip: true, anim: 8 }),
+  img('M2', 'Giant cat mount', 161, 122, '#6c3483', { strip: true, anim: 9 }),
+  // Meow's mount, one strip per animation (built by art-src/make_mount.py from the AI sheets)
+  img('M2_idle', 'Mount idle', 161, 122, '#6c3483', { strip: true, extra: true }),
+  img('M2_run', 'Mount run', 161, 122, '#6c3483', { strip: true, anim: 9, extra: true }),
+  img('M2_roar', 'Mount roar', 161, 122, '#6c3483', { strip: true, anim: 6, once: true, extra: true }),
+  img('M2_grow', 'Mount grow', 161, 122, '#6c3483', { strip: true, anim: 2.2, once: true, extra: true }),
+  img('M2_hurt', 'Mount hurt', 161, 122, '#6c3483', { strip: true, extra: true }),
+  img('M2_defeat', 'Mount defeat', 161, 122, '#6c3483', { strip: true, anim: 4, once: true, extra: true }),
   img('M3', 'Sword woman (Tharki)', 46, 66, '#cb4335', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
   img('M6', 'Sword woman 2 (Tharki)', 46, 66, '#8e44ad', { sheet: { frameWidth: 46, frameHeight: 66 }, anim: 6 }),
   img('M4', 'Fairy (Tharki)', 48, 56, '#f5b7b1', { sheet: { frameWidth: 48, frameHeight: 56 }, anim: 8 }),

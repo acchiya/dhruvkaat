@@ -49,7 +49,7 @@ class Boot extends Phaser.Scene {
     this.registry.set('loaded', new Set(IMAGES.filter(a => this.textures.exists(a.code)).map(a => a.code)));
     makeThemeTextures(this);
     const ph = new Set();
-    IMAGES.forEach(a => { if (!this.textures.exists(a.code)) { makePlaceholder(this, a); if (!a.art) ph.add(a.code); } });
+    IMAGES.forEach(a => { if (!this.textures.exists(a.code) && !a.extra) { makePlaceholder(this, a); if (!a.art) ph.add(a.code); } });
     this.registry.set('placeholders', ph);
     makeFxTextures(this);
     const k = 'A1';
@@ -68,7 +68,7 @@ class Boot extends Phaser.Scene {
       if (n > 1) { for (let i = 0; i < n; i++) tex.add(i, 0, i * fw, 0, Math.min(fw, src.width - i * fw), fh); tex.firstFrame = 0; }
     });
     IMAGES.filter(a => a.anim && this.textures.get(a.code).frameTotal > 2).forEach(a =>
-      this.anims.create({ key: 'anim_' + a.code, frames: this.anims.generateFrameNumbers(a.code), frameRate: a.anim, repeat: -1 }));
+      this.anims.create({ key: 'anim_' + a.code, frames: this.anims.generateFrameNumbers(a.code), frameRate: a.anim, repeat: a.once ? 0 : -1 }));
     this.registry.set('save', loadSave());
     this.scene.launch('Touch');                     // mobile joystick overlay (hidden on desktop)
     this.scene.start('Title');
@@ -762,6 +762,7 @@ class LevelScene extends Phaser.Scene {
     this.time.delayedCall(70, () => { if (e.active) { e.clearTint(); if (e.phase === 2) e.setTint(0xff9999); } });
     if (!e.isBoss && knock && e.type !== 'monkey') { e.setVelocityX(knock); e.stunUntil = this.gt + 180; }
     if (e.isBoss) this.updateBossBar();
+    if (e.riding) this.mountAnim(e, 'hurt', true, 220);
     if (e.hp <= 0) return this.killEnemy(e);
   }
 
@@ -770,7 +771,11 @@ class LevelScene extends Phaser.Scene {
     if (e.crack) e.crack.destroy();
     if (e.carrying) { if (e.icon) e.icon.destroy(); this.owned.push(e.carrying); this.owned.sort((a, b) => WEAPON_ORDER.indexOf(a) - WEAPON_ORDER.indexOf(b)); this.banner(`Got your ${WEAPONS[e.carrying].name} back!`); this.updateHud(); }
     if (e.label) e.label.destroy();
-    if (e.mount) e.mount.destroy();
+    if (e.mount && e.riding) {                                     // the cat flops over, then fades
+      const m = e.mount; m.busyUntil = Infinity; e.riding = false;
+      if (this.anims.exists('anim_M2_defeat')) m.play('anim_M2_defeat'); else m.setTexture('M2_defeat');
+      this.tweens.add({ targets: m, alpha: 0, delay: 1800, duration: 600, onComplete: () => m.destroy() });
+    } else if (e.mount) e.mount.destroy();
     e.minions.forEach(m => m.active && this.killEnemy(m));
     const ghost = this.add.image(e.x, e.y, e.texture.key).setDisplaySize(e.displayWidth, e.displayHeight).setTint(0x000000);
     this.tweens.add({ targets: ghost, alpha: 0, y: e.y - 20, duration: 400, onComplete: () => ghost.destroy() });
@@ -823,6 +828,13 @@ class LevelScene extends Phaser.Scene {
     this.tweens.add({ targets: prop, y: prop.y - 10, yoyo: true, repeat: 5, duration: 180 });
     this.say(e, B.powerText, 2200, '#ffd27a');
     this.banner(`${B.name} is powering up!`, 1800);
+    const fancyMount = B.phase2.onPhase2 === 'mount' && this.registry.get('loaded').has('M2_idle');
+    if (fancyMount) {                                              // the small cat drinks the can and grows, next to Meow
+      const mx = e.x + 110, my = this.groundY(mx) + 2;
+      e.mount = this.add.sprite(mx, my, 'M2_grow', 0).setOrigin(0.5, 1).setDepth(4);
+      e.mount.setDisplaySize(161 * MOUNT.scale, 122 * MOUNT.scale); e.mount.fancy = true;
+      if (this.anims.exists('anim_M2_grow')) e.mount.play('anim_M2_grow');
+    }
     this.time.delayedCall(2200, () => {
       prop.destroy();
       if (!e.active) return;
@@ -833,15 +845,36 @@ class LevelScene extends Phaser.Scene {
       e.body.reset(e.x, this.groundY(e.x) - e.displayHeight / 2 - 2); // grow upward, not into the floor
       e.nextSpecial = this.gt + 1500;
       if (B.phase2.onPhase2 === 'mount') {
-        e.mount = this.add.sprite(e.x, this.groundY(e.x) - 40, 'M2').setDisplaySize(128, 80).setDepth(4);
-        if (this.anims.exists('anim_M2')) e.mount.play('anim_M2');
+        if (fancyMount) this.rideMount(e);
+        else {
+          e.mount = this.add.sprite(e.x, this.groundY(e.x) - 40, 'M2').setDisplaySize(128, 80).setDepth(4);
+          if (this.anims.exists('anim_M2')) e.mount.play('anim_M2');
+        }
         this.swarm(e, 4);
       }
       if (B.phase2.onPhase2 === 'squad') this.squad(e);
     });
   }
 
+  // Meow climbs onto the grown cat: his sprite sits on the saddle, his body still stands on the ground
+  rideMount(e) {
+    const sc = MOUNT.scale, seat = MOUNT.seatY * sc, fw = e.frame.realWidth, fh = e.frame.realHeight;
+    e.riding = true; e.mDir = -1; e.setDepth(4.5);
+    e.body.setSize(fw * 0.7, fh).setOffset(fw * 0.15, seat / e.scaleY);
+    e.body.reset(e.x, this.groundY(e.x) - e.displayHeight / 2 - seat - 2);
+    this.dust(e.x, this.groundY(e.x)); this.cameras.main.shake(200, 0.008);
+    this.mountAnim(e, 'idle', true);
+  }
+  mountAnim(e, key, force, busyMs = 0) {
+    const m = e.mount; if (!m || !e.riding) return;
+    if (!force && this.gt < (m.busyUntil || 0)) return;
+    if (busyMs) m.busyUntil = this.gt + busyMs;
+    const anim = 'anim_M2_' + key;
+    if (this.anims.exists(anim)) { if (force || !m.anims.currentAnim || m.anims.currentAnim.key !== anim) m.play(anim); }
+    else { m.anims.stop(); if (m.texture.key !== 'M2_' + key) m.setTexture('M2_' + key); }
+  }
   swarm(e, n) {
+    if (e.riding) this.mountAnim(e, 'roar', true, 700);
     e.minions = e.minions.filter(m => m.active);
     n = Math.min(n, (e.def.maxMinions || 6) - e.minions.length);
     for (let i = 0; i < n; i++) {
@@ -894,7 +927,15 @@ class LevelScene extends Phaser.Scene {
   updateEnemy(e, t) {
     const p = this.player, d = e.def, dx = p.x - e.x, dist = Math.abs(dx);
     if (e.label) e.label.setPosition(e.x, e.y - e.displayHeight / 2 - 12);
-    if (e.mount) e.mount.setPosition(e.x, e.y + e.displayHeight / 2 - 40).setFlipX(e.flipX);
+    if (e.mount && e.riding) {                                     // the cat walks under Meow, saddle under him
+      const m = e.mount, vx = e.body.velocity.x;
+      if (Math.abs(vx) > 5) e.mDir = Math.sign(vx);
+      m.setFlipX(e.mDir > 0);
+      m.setPosition(e.x - MOUNT.seatX * MOUNT.scale * (e.mDir > 0 ? -1 : 1), e.body.bottom + 2);
+      this.mountAnim(e, Math.abs(vx) > 20 ? 'run' : 'idle');
+      if (m.baseSY === undefined) m.baseSY = m.scaleY;
+      m.scaleY = m.baseSY * (m.texture.key === 'M2_idle' ? 1 + 0.018 * Math.sin(this.gt / 320) : 1);   // idle: breathing
+    } else if (e.mount && !e.mount.fancy) e.mount.setPosition(e.x, e.y + e.displayHeight / 2 - 40).setFlipX(e.flipX);
     if (e.icon) e.icon.setPosition(e.x, e.y - 26);
     if (e.heldBy) { e.setVelocityX(0); return; }                // being chewed by the pet cat
     if (e.powering || t < e.stunUntil) return;

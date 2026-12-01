@@ -101,6 +101,8 @@ window.MAP_ROUTE = [
 // time for a given level) along the run, at least MIN_GAP apart; Bobbas only in the second half.
 window.LEVEL_ENEMIES = { mini: 3, monkey: 2, gayansh: 2, aunty: 3, bobba: 2 };
 window.ENEMY_MIN_GAP = 260;
+// Meow's rideable cat: display scale, and where the saddle seat is in a frame (frame px, art facing left)
+window.MOUNT = { scale: 1.35, seatX: 8, seatY: 82 };
 window.RULES = {
   hugMash: 5,              // presses to escape Gayansh's hug
   monkeyStealMs: 12000,    // time to kill the monkey before it escapes with your weapon
