@@ -193,7 +193,7 @@ class LevelScene extends Phaser.Scene {
     this.weapon = this.owned[this.owned.length - 1];
     // The scene object is reused between runs: reset everything that belongs to one run
     this.arenaOn = false; this.bobbaUsed = false; this.boss = null; this.bossBar = null; this.teleportTo = undefined;
-    this.hammerOut = null; this.usedX = []; this.spots = null; this.wasGround = false; this.chaiDone = false;
+    this.hammerOut = null; this.usedX = []; this.spots = null; this.wasGround = false; this.cpDone = false;
     this.events.off('resume');
     music(this, 'S7');
 
@@ -231,9 +231,9 @@ class LevelScene extends Phaser.Scene {
 
     // Spawn level content
     this.placeEnemies();
-    this.makeChai();
-    if (this.from === 'chai') { p.setPosition(this.chaiX, this.groundY(this.chaiX) - 40); this.safeX = this.chaiX; this.chaiDone = true; this.chaiSign.setText('✓'); }
-    if (this.from === 'boss') { p.setPosition(LEVEL_LEN + 120, GROUND_Y - 40); this.chaiDone = true; this.time.delayedCall(30, () => this.startBoss()); }
+    this.makeCheckpoint();
+    if (this.from === 'checkpoint') { p.setPosition(this.cpX, this.groundY(this.cpX) - 40); this.safeX = this.cpX; this.cpDone = true; this.cpSign.setText('✓'); }
+    if (this.from === 'boss') { p.setPosition(LEVEL_LEN + 120, GROUND_Y - 40); this.cpDone = true; this.time.delayedCall(30, () => this.startBoss()); }
     this.makePets();
 
     // Camera + atmosphere
@@ -271,21 +271,21 @@ class LevelScene extends Phaser.Scene {
     this.placing = false;
   }
 
-  // Chai stall checkpoint: refills hearts once and becomes the respawn point
-  makeChai() {
-    const want = LEVEL_LEN * RULES.chaiAt;
-    const x = this.chaiX = (this.spots || []).filter(s => this.usedX.every(u => Math.abs(u - s) > 90)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
+  // Mid-level checkpoint flag: refills hearts once and becomes the respawn point
+  makeCheckpoint() {
+    const want = LEVEL_LEN * RULES.checkpointAt;
+    const x = this.cpX = (this.spots || []).filter(s => this.usedX.every(u => Math.abs(u - s) > 90)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
     const y = this.groundY(x);
-    this.add.image(x, y + 2, 'prop_chai').setOrigin(0.5, 1).setDepth(3);
-    this.add.image(x + 10, y - 26, 'fx_glow').setScale(2.4).setTint(0xffc070).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(3);
-    this.chaiSign = this.add.text(x, y - 62, 'CHAI ☕', TXT(11, '#ffd27a')).setOrigin(0.5).setDepth(3);
+    this.flag = this.add.image(x, y + 2, 'prop_flag').setOrigin(0.15, 1).setDepth(3).setAlpha(0.75);
+    this.add.image(x + 6, y - 40, 'fx_glow').setScale(2.4).setTint(0xffc070).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(3);
+    this.cpSign = this.add.text(x + 4, y - 64, 'CHECKPOINT', TXT(10, '#ffd27a')).setOrigin(0.5).setDepth(3);
   }
-  checkChai() {
-    if (this.chaiDone || Math.abs(this.player.x - this.chaiX) > 30) return;
-    this.chaiDone = true; this.safeX = this.chaiX;
+  checkCheckpoint() {
+    if (this.cpDone || Math.abs(this.player.x - this.cpX) > 30) return;
+    this.cpDone = true; this.safeX = this.cpX;
     this.hp = PLAYER.hp; this.updateHud(); sfx(this, 'S10');
-    this.chaiSign.setText('✓ saved'); this.say(this.player, '+chai', 900, '#ffd27a');
-    this.banner('Chai break! Hearts refilled · checkpoint saved', 2200);
+    this.cpSign.setText('✓ saved'); this.say(this.player, '+♥', 900, '#ffd27a'); this.flag.setAlpha(1);
+    this.banner('Checkpoint! Hearts refilled', 2200);
   }
 
   // ---------------- World ----------------
@@ -710,7 +710,7 @@ class LevelScene extends Phaser.Scene {
     this.dead = true; sfx(this, 'S5');
     this.player.setTint(0x884444).setVelocity(0, -200);
     this.player.body.checkCollision.none = true;
-    const from = this.arenaOn ? 'boss' : this.chaiDone ? 'chai' : 'start';
+    const from = this.arenaOn ? 'boss' : this.cpDone ? 'checkpoint' : 'start';
     this.time.delayedCall(1200, () => this.scene.start('GameOver', { level: this.levelIndex, from }));
   }
 
@@ -1197,7 +1197,7 @@ class LevelScene extends Phaser.Scene {
     this.updatePets(t);
     this.tickEnemies(t);
 
-    this.checkChai();
+    this.checkCheckpoint();
     if (!this.arenaOn && p.x > LEVEL_LEN + 80) this.startBoss();
   }
 
@@ -1259,7 +1259,7 @@ class GameOver extends Phaser.Scene {
   init(d) { this.level = d.level; this.from = d.from || 'start'; }
   create() {
     this.sound.stopAll();
-    const where = { boss: 'the boss fight', chai: 'the chai stall', start: 'the start' }[this.from];
+    const where = { boss: 'the boss fight', checkpoint: 'the checkpoint', start: 'the start' }[this.from];
     this.add.text(VW / 2, 320, `Retry starts from ${where}`, TXT(14, '#bbb')).setOrigin(0.5);
     this.cameras.main.setBackgroundColor('#140808');
     this.add.text(VW / 2, 190, TEXT.gameOver, TXT(34, '#ff6b6b')).setOrigin(0.5);

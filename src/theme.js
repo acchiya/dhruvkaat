@@ -120,14 +120,11 @@ const PROPS = {
   flower: [12, 16, c => { c.fillStyle = '#34532f'; c.fillRect(5, 6, 1, 10); c.fillStyle = '#e8a6c8'; c.fillRect(3, 3, 5, 3); c.fillRect(4, 2, 3, 5); c.fillStyle = '#ffe08a'; c.fillRect(5, 4, 1, 1); }],
   cooler: [22, 36, c => { c.fillStyle = '#9aa0a8'; c.fillRect(2, 10, 18, 26); c.fillStyle = '#7f858d'; c.fillRect(2, 30, 18, 6); c.fillStyle = '#4a8fd0'; c.globalAlpha = 0.8; c.fillRect(6, 0, 10, 11); c.globalAlpha = 1; c.fillStyle = '#26282e'; c.fillRect(8, 18, 2, 3); c.fillRect(13, 18, 2, 3); }],
   stumps: [16, 30, c => { c.fillStyle = '#d8c8a0'; [2, 7, 12].forEach(x => c.fillRect(x, 4, 2, 26)); c.fillStyle = '#e8d8b0'; c.fillRect(2, 3, 6, 1); c.fillRect(8, 3, 6, 1); }],
-  chai: [56, 50, c => {     // chai stall: checkpoint
-    c.fillStyle = '#5a3f2b'; c.fillRect(4, 14, 3, 36); c.fillRect(49, 14, 3, 36);
-    c.fillStyle = '#b03a2e'; c.beginPath(); c.moveTo(0, 16); c.lineTo(28, 2); c.lineTo(56, 16); c.fill();
-    c.fillStyle = '#e8e0c8'; for (let x = 4; x < 52; x += 12) { c.beginPath(); c.moveTo(x, 16); c.lineTo(x + 6, 12.5); c.lineTo(x + 12, 16); c.fill(); }
-    c.fillStyle = '#7a5a3a'; c.fillRect(2, 32, 52, 18); c.fillStyle = '#8f6c48'; c.fillRect(2, 32, 52, 3);
-    c.fillStyle = '#c9a43a'; c.fillRect(8, 38, 40, 6); c.fillStyle = '#26282e'; c.font = 'bold 6px monospace'; c.fillText('CHAI', 21, 43.5);
-    c.fillStyle = '#8f949c'; c.fillRect(30, 23, 10, 9); c.fillRect(39, 25, 4, 2); c.fillRect(33, 20, 4, 3);   // kettle
-    c.fillStyle = '#e8e0c8'; c.fillRect(14, 27, 4, 5); c.fillRect(20, 27, 4, 5);                               // cups
+  flag: [26, 54, c => {     // checkpoint flag
+    c.fillStyle = '#8f949c'; c.fillRect(4, 2, 3, 50); c.fillStyle = '#b4b9c0'; c.fillRect(4, 2, 1, 50);
+    c.fillStyle = '#2a2c31'; c.fillRect(0, 50, 11, 4);
+    c.fillStyle = '#e8b84a'; c.beginPath(); c.moveTo(7, 4); c.lineTo(25, 10); c.lineTo(7, 17); c.fill();
+    c.fillStyle = '#f5d27a'; c.fillRect(7, 4, 3, 13);
   }],
   crack: [32, 8, c => { c.fillStyle = '#120e0d'; c.fillRect(4, 6, 24, 2); c.fillRect(8, 4, 3, 2); c.fillRect(17, 3, 2, 3); c.fillRect(22, 5, 4, 1); c.fillStyle = '#6a5a4e'; c.fillRect(3, 5, 2, 1); c.fillRect(27, 5, 3, 1); c.fillRect(14, 4, 2, 1); }],
 };

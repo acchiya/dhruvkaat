@@ -104,7 +104,7 @@ window.ENEMY_MIN_GAP = 260;
 window.RULES = {
   hugMash: 5,              // presses to escape Gayansh's hug
   monkeyStealMs: 12000,    // time to kill the monkey before it escapes with your weapon
-  chaiAt: 0.5,             // chai stall checkpoint (refill + respawn) at this fraction of the level
+  checkpointAt: 0.5,       // checkpoint flag (refills hearts once + respawn point) at this fraction of the level
 };
 
 window.TEXT = {
