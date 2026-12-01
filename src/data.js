@@ -2,7 +2,7 @@
 //  GAME DATA: tweak numbers here, no engine code needed.
 // ============================================================
 
-window.PLAYER = { invulnMs: 1100, hp: 7, speed: 220, jump: 520, doubleJump: true, dashSpeed: 560, dashMs: 180, dashCd: 650 };
+window.PLAYER = { invulnMs: 1100, hp: 10, speed: 220, jump: 520, doubleJump: true, dashSpeed: 560, dashMs: 180, dashCd: 650 };
 
 // kind: melee | throw.  anim: how the attack looks (jab | combo | whip | smash).  hitDelay: ms from button to hit
 window.WEAPONS = {

@@ -190,7 +190,7 @@ class MapScene extends Phaser.Scene {
 // =====================================================================
 class LevelScene extends Phaser.Scene {
   constructor() { super('Level'); }
-  init(d) { this.levelIndex = d.level; this.L = LEVELS[d.level]; this.B = BOSSES[this.L.boss]; }
+  init(d) { this.levelIndex = d.level; this.L = LEVELS[d.level]; this.B = BOSSES[this.L.boss]; this.fromCheckpoint = !!d.checkpoint; }
 
   create() {
     const L = this.L, W = LEVEL_LEN + ARENA_W;
@@ -240,6 +240,10 @@ class LevelScene extends Phaser.Scene {
     // Spawn level content
     this.placeEnemies();
     this.makeCheckpoint();
+    if (this.fromCheckpoint) {                                   // retry after dying past the flag
+      p.setPosition(this.cpX, this.groundY(this.cpX) - 40); this.safeX = this.cpX; this.cpDone = true;
+      this.cpSign.setText('✓'); this.flag.setAlpha(1);
+    }
     this.makePets();
 
     // Camera + atmosphere
@@ -718,7 +722,8 @@ class LevelScene extends Phaser.Scene {
     this.dead = true; sfx(this, 'S5');
     this.player.setTint(0x884444).setVelocity(0, -200);
     this.player.body.checkCollision.none = true;
-    this.time.delayedCall(1200, () => this.scene.start('GameOver', { level: this.levelIndex }));
+    // boss fight: back to the map. In the level: retry from the checkpoint flag if you reached it.
+    this.time.delayedCall(1200, () => this.scene.start('GameOver', { level: this.levelIndex, boss: this.arenaOn, checkpoint: !this.arenaOn && this.cpDone }));
   }
 
   // ---------------- Enemies ----------------
@@ -1379,20 +1384,31 @@ class Pause extends Phaser.Scene {
 // =====================================================================
 class GameOver extends Phaser.Scene {
   constructor() { super('GameOver'); }
-  init(d) { this.level = d.level; }
+  init(d) { this.level = d.level; this.boss = !!d.boss; this.checkpoint = !!d.checkpoint; }
   create() {
     this.sound.stopAll();
     this.cameras.main.setBackgroundColor('#140808');
     this.add.text(VW / 2, 190, TEXT.gameOver, TXT(34, '#ff6b6b')).setOrigin(0.5);
-    const msg = this.add.text(VW / 2, 270, TOUCH_ON ? '[ Back to map ]' : 'ENTER / A  back to map', TXT(18)).setOrigin(0.5);
-    msg.setInteractive().on('pointerup', () => this.toMap());
-    this.add.text(VW / 2, 310, `${LEVELS[this.level].name} is waiting for you on the map`, TXT(13, '#bbb')).setOrigin(0.5);
+    if (this.boss) {                                               // lost to the boss: back to the map
+      const t = this.add.text(VW / 2, 270, TOUCH_ON ? '[ Back to map ]' : 'ENTER / A  back to map', TXT(18)).setOrigin(0.5);
+      t.setInteractive().on('pointerup', () => this.toMap());
+      this.add.text(VW / 2, 310, `${LEVELS[this.level].name} is waiting for you on the map`, TXT(13, '#bbb')).setOrigin(0.5);
+    } else {                                                       // lost in the level: retry (from the flag if reached)
+      const where = this.checkpoint ? 'the checkpoint' : 'the start';
+      if (TOUCH_ON) {
+        this.add.text(VW / 2 - 110, 270, '[ Retry ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.retry());
+        this.add.text(VW / 2 + 110, 270, '[ Map ]', TXT(22)).setOrigin(0.5).setInteractive().on('pointerup', () => this.toMap());
+      } else this.add.text(VW / 2, 270, 'ENTER / A  retry   ·   ESC / B  map', TXT(18)).setOrigin(0.5);
+      this.add.text(VW / 2, 310, `Retry starts from ${where}`, TXT(13, '#bbb')).setOrigin(0.5);
+    }
     this.ctl = new Controls(this);
   }
+  retry() { this.scene.start('Level', { level: this.level, checkpoint: this.checkpoint }); }
   toMap() { this.scene.start('Map', { level: this.level }); }       // back to the map, on the level Dhruv died in
   update() {
     const c = this.ctl; c.poll();
-    if (c.pressed('confirm') || c.pressed('back')) this.toMap();
+    if (this.boss) { if (c.pressed('confirm') || c.pressed('back')) this.toMap(); return; }
+    if (c.pressed('confirm')) this.retry(); else if (c.pressed('back')) this.toMap();
   }
 }
 
