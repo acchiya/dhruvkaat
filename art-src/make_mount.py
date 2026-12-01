@@ -22,6 +22,8 @@ SHEETS = {             # file: (relative scale vs roar, mirror?, frames to keep,
     'defeat': (0.93, True,  [0, 1, 2]),
     'run':    (1.39, True,  [0, 1, 2, 4]),      # frame 3 was drawn smaller: skipped
     'hurt':   (0.55, False, [0]),
+    'walk':   (1.16, False, [0, 1, 2, 3]),
+    'idle':   (1.00, False, [0, 1, 2]),     # breathing + blink
 }
 
 
@@ -58,7 +60,6 @@ def main():
         fr = cut(name, mirror)
         s = base * rel
         anims[name] = [f.resize((max(1, round(f.width * s)), max(1, round(f.height * s))), Image.LANCZOS) for k, f in enumerate(fr) if k in keep]
-    anims['idle'] = [anims['roar'][0]]
     # shared canvas: body centre in the middle, feet on the bottom line
     half = max(max(body_cx(f), f.width - body_cx(f)) for fs in anims.values() for f in fs)
     W, H = int(np.ceil(half * 2)) + 2, max(f.height for fs in anims.values() for f in fs) + 1
@@ -69,7 +70,7 @@ def main():
         strip.save(OUT + f'M2_{name}.png')
     Image.open(OUT + 'M2_run.png').save(OUT + 'M2.png')
     # saddle seat: top of the saddle leather in the idle frame
-    idle = np.asarray(Image.open(OUT + 'M2_idle.png')).astype(int)
+    idle = np.asarray(Image.open(OUT + 'M2_idle.png')).astype(int)[:, :W]   # first frame only
     R, G, B, A = idle[..., 0], idle[..., 1], idle[..., 2], idle[..., 3]
     leather = (A > 200) & (R > 70) & (R < 170) & (G > 35) & (G < 110) & (B < 80) & (R > G + 15) & (G > B)
     lab, n = nd.label(leather)

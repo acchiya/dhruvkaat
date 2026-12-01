@@ -54,7 +54,7 @@ One standing pose each is enough to start. Better: a small sheet per boss (idle,
 | Code | What | Size | |
 |---|---|---|---|
 | M1 | Cat that Meow summons | 32×24 | ⬜ |
-| M2 | Giant calico cat Meow rides: idle, run, roar, grow (drinks the can), hurt, defeat. Built by `art-src/make_mount.py` from `art-src/mount-src/` | 161×122 per frame | ✅ |
+| M2 | Giant calico cat Meow rides: idle (breathe + blink), walk, run, roar, grow (drinks the can, sparkles), hurt, defeat. Built by `art-src/make_mount.py` from `art-src/mount-src/` | 161×122 per frame | ✅ |
 | M3 | Sword woman (Tharki): tee, jeans, sneakers, sword | 46×66, 4-frame walk strip | 🖌 |
 | M6 | Sword woman 2 (Tharki): auburn bob, olive jacket, white tee, black jeans, boots | 46×66, 4-frame walk strip | 🖌 |
 | M4 | Fairy that heals Tharki: same woman with wings, pink glow | 48×56, 4-frame flap strip | 🖌 |

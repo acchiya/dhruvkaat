@@ -68,7 +68,7 @@ class Boot extends Phaser.Scene {
       if (n > 1) { for (let i = 0; i < n; i++) tex.add(i, 0, i * fw, 0, Math.min(fw, src.width - i * fw), fh); tex.firstFrame = 0; }
     });
     IMAGES.filter(a => a.anim && this.textures.get(a.code).frameTotal > 2).forEach(a =>
-      this.anims.create({ key: 'anim_' + a.code, frames: this.anims.generateFrameNumbers(a.code), frameRate: a.anim, repeat: a.once ? 0 : -1 }));
+      this.anims.create({ key: 'anim_' + a.code, frames: this.anims.generateFrameNumbers(a.code, a.seq ? { frames: a.seq } : {}), frameRate: a.anim, repeat: a.once ? 0 : -1 }));
     this.registry.set('save', loadSave());
     this.scene.launch('Touch');                     // mobile joystick overlay (hidden on desktop)
     this.scene.start('Title');
@@ -834,6 +834,7 @@ class LevelScene extends Phaser.Scene {
       e.mount = this.add.sprite(mx, my, 'M2_grow', 0).setOrigin(0.5, 1).setDepth(4);
       e.mount.setDisplaySize(161 * MOUNT.scale, 122 * MOUNT.scale); e.mount.fancy = true;
       if (this.anims.exists('anim_M2_grow')) e.mount.play('anim_M2_grow');
+      this.time.addEvent({ delay: 70, repeat: 28, callback: () => this.sparkle(e.mount, 2) });
     }
     this.time.delayedCall(2200, () => {
       prop.destroy();
@@ -857,7 +858,21 @@ class LevelScene extends Phaser.Scene {
   }
 
   // Meow climbs onto the grown cat: his sprite sits on the saddle, his body still stands on the ground
+  sparkle(target, n, burst) {                                   // gold sparkles around a sprite
+    if (!target || !target.active) return;
+    const b = target.getBounds();
+    for (let i = 0; i < n; i++) {
+      const x = Phaser.Math.Between(b.left + 10, b.right - 10), y = Phaser.Math.Between(b.top + 10, b.bottom - 15);
+      const s = this.add.image(burst ? b.centerX : x, burst ? b.centerY : y, 'fx_star').setTint(Phaser.Math.RND.pick([0xffe08a, 0xfff6d8, 0xffc070]))
+        .setScale(0.35 + Math.random() * 0.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
+      this.tweens.add({ targets: s, x: burst ? x + (x - b.centerX) * 0.6 : x, y: (burst ? y : y - 22), angle: 90, scale: 0.05, alpha: 0,
+        duration: 450 + Math.random() * 300, onComplete: () => s.destroy() });
+    }
+  }
   rideMount(e) {
+    const g = this.add.image(e.mount.x, e.mount.y - 60, 'fx_glow').setTint(0xffe08a).setScale(2).setAlpha(0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
+    this.tweens.add({ targets: g, scale: 9, alpha: 0, duration: 450, onComplete: () => g.destroy() });   // flash at full size
+    this.sparkle(e.mount, 16, true);
     const sc = MOUNT.scale, seat = MOUNT.seatY * sc, fw = e.frame.realWidth, fh = e.frame.realHeight;
     e.riding = true; e.mDir = -1; e.setDepth(4.5);
     e.body.setSize(fw * 0.7, fh).setOffset(fw * 0.15, seat / e.scaleY);
@@ -929,12 +944,10 @@ class LevelScene extends Phaser.Scene {
     if (e.label) e.label.setPosition(e.x, e.y - e.displayHeight / 2 - 12);
     if (e.mount && e.riding) {                                     // the cat walks under Meow, saddle under him
       const m = e.mount, vx = e.body.velocity.x;
-      if (Math.abs(vx) > 5) e.mDir = Math.sign(vx);
+      e.mDir = Math.abs(vx) > 5 ? Math.sign(vx) : Math.sign(p.x - e.x) || e.mDir;   // standing: face Dhruv
       m.setFlipX(e.mDir > 0);
       m.setPosition(e.x - MOUNT.seatX * MOUNT.scale * (e.mDir > 0 ? -1 : 1), e.body.bottom + 2);
-      this.mountAnim(e, Math.abs(vx) > 20 ? 'run' : 'idle');
-      if (m.baseSY === undefined) m.baseSY = m.scaleY;
-      m.scaleY = m.baseSY * (m.texture.key === 'M2_idle' ? 1 + 0.018 * Math.sin(this.gt / 320) : 1);   // idle: breathing
+      this.mountAnim(e, Math.abs(vx) > 130 ? 'run' : Math.abs(vx) > 20 ? 'walk' : 'idle');
     } else if (e.mount && !e.mount.fancy) e.mount.setPosition(e.x, e.y + e.displayHeight / 2 - 40).setFlipX(e.flipX);
     if (e.icon) e.icon.setPosition(e.x, e.y - 26);
     if (e.heldBy) { e.setVelocityX(0); return; }                // being chewed by the pet cat
@@ -992,7 +1005,7 @@ class LevelScene extends Phaser.Scene {
       case 'summon': {
         e.minions = e.minions.filter(m => m.active);
         if (dist < 200) e.setVelocityX(-Math.sign(dx) * d.speed);
-        else if (dist > 330 && dist < 600) e.setVelocityX(Math.sign(dx) * d.speed);
+        else if (dist > 330 && dist < 600) e.setVelocityX(Math.sign(dx) * d.speed * (e.riding ? MOUNT.walkSpeed : 1));   // riding: waddles in
         else e.setVelocityX(0);
         if (e.x < this.arenaLeft() + 40 || e.x > this.arenaRight() - 40) e.setVelocityX(Math.sign(dx) * d.speed);
         if (dist < 600 && t > e.nextAttack && e.minions.length < (d.maxMinions || 2)) {

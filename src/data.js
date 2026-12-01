@@ -102,7 +102,7 @@ window.MAP_ROUTE = [
 window.LEVEL_ENEMIES = { mini: 3, monkey: 2, gayansh: 2, aunty: 3, bobba: 2 };
 window.ENEMY_MIN_GAP = 260;
 // Meow's rideable cat: display scale, and where the saddle seat is in a frame (frame px, art facing left)
-window.MOUNT = { scale: 1.35, seatX: 8, seatY: 82 };
+window.MOUNT = { scale: 1.35, seatX: 8, seatY: 83, walkSpeed: 0.55 };   // walkSpeed: Meow waddles in at 55%, sprints away at full
 window.RULES = {
   hugMash: 5,              // presses to escape Gayansh's hug
   monkeyStealMs: 12000,    // time to kill the monkey before it escapes with your weapon

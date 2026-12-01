@@ -42,7 +42,8 @@ window.IMAGES = [
   img('M1', 'Cat', 32, 24, '#a569bd', { strip: true, anim: 12 }),
   img('M2', 'Giant cat mount', 161, 122, '#6c3483', { strip: true, anim: 9 }),
   // Meow's mount, one strip per animation (built by art-src/make_mount.py from the AI sheets)
-  img('M2_idle', 'Mount idle', 161, 122, '#6c3483', { strip: true, extra: true }),
+  img('M2_idle', 'Mount idle', 161, 122, '#6c3483', { strip: true, anim: 3, seq: [0, 1, 0, 1, 0, 1, 2], extra: true }),   // breathe, breathe, blink
+  img('M2_walk', 'Mount walk', 161, 122, '#6c3483', { strip: true, anim: 7, extra: true }),
   img('M2_run', 'Mount run', 161, 122, '#6c3483', { strip: true, anim: 9, extra: true }),
   img('M2_roar', 'Mount roar', 161, 122, '#6c3483', { strip: true, anim: 6, once: true, extra: true }),
   img('M2_grow', 'Mount grow', 161, 122, '#6c3483', { strip: true, anim: 2.2, once: true, extra: true }),
