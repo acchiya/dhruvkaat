@@ -763,6 +763,13 @@ class LevelScene extends Phaser.Scene {
       windup: B.windup, cd: B.cd, minion: B.minion, maxMinions: B.maxMinions, dmg: s.dmg, hp: s.hp, contact: 1,
     });
     e.isBoss = isBoss; e.phase = 1;
+    if (!this.registry.get('placeholders').has(B.sprite)) {         // real art: hitbox hugs the figure, not the empty frame
+      const img = this.textures.get(B.sprite).getSourceImage(), fw = e.frame.realWidth, fh = e.frame.realHeight;
+      const c = document.createElement('canvas'); c.width = fw; c.height = fh; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, fw, fh).data; let l = fw, r = 0;
+      for (let yy = 0; yy < fh; yy += 2) for (let xx = 0; xx < fw; xx++) if (d[(yy * fw + xx) * 4 + 3] > 100) { if (xx < l) l = xx; if (xx > r) r = xx; }
+      if (r > l) e.body.setSize(Math.max(20, r - l + 1), fh * 0.96).setOffset(l, fh * 0.04);
+    }
     e.label = this.add.text(x, e.y - e.displayHeight / 2 - 12, B.name, TXT(11, isBoss ? '#ff6b6b' : '#ffb3b3')).setOrigin(0.5).setDepth(8);
     return e;
   }
@@ -905,12 +912,13 @@ class LevelScene extends Phaser.Scene {
   // held on the shoulder; raised higher while winding up; swung down in front on the strike
   updateSabal(e) {
     const sb = e.sabal; if (!sb || sb.swinging) return;
+    sb.setVisible(this.registry.get('placeholders').has(e.texture.key) || e.state === 'windup');   // real art already holds it
     const p = this.player, dir = e.state === 'windup' ? e.facing : (Math.sign(p.x - e.x) || e.facing || -1);
     sb.setPosition(e.x + dir * 16, e.y - e.displayHeight * 0.12);
     sb.point(dir < 0 ? (e.state === 'windup' ? -35 : -65) : (e.state === 'windup' ? -145 : -115));   // bar up and back over the shoulder
   }
   sabalSwing(e, reach) {
-    const sb = e.sabal, f = e.facing; sb.swinging = true;
+    const sb = e.sabal, f = e.facing; sb.swinging = true; sb.setVisible(true);
     const from = f < 0 ? -35 : -145, to = f < 0 ? -200 : 20, st = { th: from };
     this.tweens.add({ targets: st, th: to, duration: 150, ease: 'Cubic.in', onUpdate: () => sb.point(st.th), onComplete: () => {
       const ix = e.x + f * Math.min(reach, 105), gy = this.groundY(ix);
